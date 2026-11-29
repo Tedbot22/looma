@@ -1,4 +1,4 @@
--- 20261127000000_job_queue.sql
+-- job_queue.sql
 -- A job queue for reminders and promotions.
 --
 -- Before: one function (push-scheduler) did everything in a single pass every 5 minutes. A failed reminder was
