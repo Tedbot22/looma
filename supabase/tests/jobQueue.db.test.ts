@@ -2,7 +2,7 @@
 //
 // Set DATABASE_URL to a database that already has supabase/tests/fixtures/queue_schema.sql and the migration
 // applied (CI does exactly that). Without DATABASE_URL these tests are skipped.
-
+//@ts-nocheck
 import pg from 'pg'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 

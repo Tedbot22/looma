@@ -5,7 +5,7 @@
 // break against production fails here first. CI builds that database (see the "production-schema" job).
 //
 // Set PRODUCTION_SCHEMA_URL to such a database. Without it these tests are skipped.
-
+//@ts-nocheck
 import pg from 'pg'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
@@ -130,5 +130,39 @@ suite('job queue on the production schema', () => {
     await expect(db.query('select public.admin_requeue_job(1)')).rejects.toThrow(/NOT_ADMIN/)
     await db.query('reset role')
     await db.query(`select set_config('test.uid', '', false)`)
+  })
+
+  it('leaves browsers only the permissions row-level security can govern', async () => {
+    // Nothing that ignores row security (TRUNCATE) or that nothing uses (TRIGGER, REFERENCES) on any table or view.
+    const extra = await q(
+      `select c.relname, r.role, p.priv
+         from pg_class c join pg_namespace n on n.oid = c.relnamespace
+         cross join (values ('anon'), ('authenticated')) r(role)
+         cross join (values ('TRUNCATE'), ('TRIGGER'), ('REFERENCES')) p(priv)
+        where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm') and has_table_privilege(r.role, c.oid, p.priv)`
+    )
+    expect(extra).toEqual([])
+
+    // Views are read-only for browsers.
+    const writableViews = await q(
+      `select c.relname, r.role, p.priv
+         from pg_class c join pg_namespace n on n.oid = c.relnamespace
+         cross join (values ('anon'), ('authenticated')) r(role)
+         cross join (values ('INSERT'), ('UPDATE'), ('DELETE')) p(priv)
+        where n.nspname = 'public' and c.relkind in ('v', 'm') and has_table_privilege(r.role, c.oid, p.priv)`
+    )
+    expect(writableViews).toEqual([])
+
+    // ...and everything the app does is still allowed.
+    expect(await val<boolean>(`has_table_privilege('anon', 'public.products', 'SELECT')`)).toBe(true)
+    expect(await val<boolean>(`has_table_privilege('authenticated', 'public.orders', 'SELECT')`)).toBe(true)
+    expect(await val<boolean>(`has_table_privilege('authenticated', 'public.cart_items', 'INSERT')`)).toBe(true)
+    expect(await val<boolean>(`has_table_privilege('anon', 'public.public_store_reviews', 'SELECT')`)).toBe(true)
+    // A customer can change their own name and phone, but never their admin flag.
+    expect(await val<boolean>(`has_column_privilege('authenticated', 'public.profiles', 'full_name', 'UPDATE')`)).toBe(true)
+    expect(await val<boolean>(`has_column_privilege('authenticated', 'public.profiles', 'is_admin', 'UPDATE')`)).toBe(false)
+    await db.query('set role anon')
+    await db.query('select count(*) from public.products')
+    await db.query('reset role')
   })
 })

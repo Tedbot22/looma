@@ -62,6 +62,11 @@ Cart reminders, promotions and the "orders are waiting" alert go through a retry
 [docs/reminder-queue.md](docs/reminder-queue.md) for how it works, how to switch it on, and what to do when a reminder
 does not arrive. The owner's view is **Admin > Reminders**. Tests that need a real Postgres run with `npm run test:db`.
 
+## Security
+
+- If a secret is ever exposed, follow [docs/rotate-webhook-secret.md](docs/rotate-webhook-secret.md).
+- Never commit a `supabase db dump` as it is. Run `sh scripts/scrub-leaked-secret.sh` on it first; CI refuses to build if a secret is committed.
+
 ## When something breaks on the live store
 
 Pages are wrapped in error boundaries, so a crash shows a "Something went wrong" message with the header and footer still in place instead of a blank page. Errors are collected in `src/lib/errorReporting.ts`; today they go to the browser console. To send them to a service such as Sentry, call `setErrorReporter(...)` once in `src/main.tsx`.

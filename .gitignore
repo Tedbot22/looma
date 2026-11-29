@@ -23,3 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 supabase/.temp/
+# Never commit database dumps, backups or patches: a dump of the schema can contain scheduled-job commands with secrets.
+*backup*.sql
+*.dump
+*.patch

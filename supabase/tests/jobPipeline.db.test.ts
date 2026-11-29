@@ -3,7 +3,7 @@
 // parameter names the edge function uses, so a mismatch between the two sides fails here.
 //
 // Needs DATABASE_URL, like jobQueue.db.test.ts.
-
+//@ts-nocheck
 import pg from 'pg'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { runJobs, type Job, type QueuePort } from '../functions/_shared/jobRunner.ts'

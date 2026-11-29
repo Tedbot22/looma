@@ -18,6 +18,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # A schema dump copies scheduled-job commands, secrets included. This stops one reaching the repository.
+      # It lists file names only, so the secret itself is never printed into the build log.
+      - name: No secrets in the repository
+        run: |
+          if grep -rlE "x-webhook-secret'',[[:space:]]*''[A-Za-z0-9+/=_-]{20,}''|sk_(live|test)_[A-Za-z0-9]{10,}|eyJ[A-Za-z0-9_-]{15,}\\.[A-Za-z0-9_-]{15,}" --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=dist --exclude=package-lock.json .; then
+            echo "A secret appears to be committed in the file(s) listed above. Rotate it, then run: sh scripts/scrub-leaked-secret.sh"
+            exit 1
+          fi
+
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
