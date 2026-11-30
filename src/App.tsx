@@ -14,6 +14,8 @@ const RecentlyViewed = lazy(() => import('./pages/account/RecentlyViewed'))
 const EditProfile = lazy(() => import('./pages/account/EditProfile'))
 const Invite = lazy(() => import('./pages/account/Invite'))
 const Auth = lazy(() => import('./pages/Auth'))
+const AuthCallback = lazy(() => import('./pages/AuthCallback'))
+const CompleteProfile = lazy(() => import('./pages/CompleteProfile'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const Checkout = lazy(() => import('./pages/Checkout'))
@@ -136,6 +138,8 @@ export default function App() {
           </Route>
           <Route path="/login" element={<Auth mode="login" />} />
           <Route path="/signup" element={<Auth mode="signup" />} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/complete-profile" element={<CompleteProfile />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route

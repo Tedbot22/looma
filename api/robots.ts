@@ -22,6 +22,8 @@ export function GET(request: Request) {
     'Disallow: /rider/',
     'Disallow: /login',
     'Disallow: /signup',
+    'Disallow: /auth/',
+    'Disallow: /complete-profile',
     'Disallow: /*?q=',
     '',
     `Sitemap: ${siteOrigin(request)}/sitemap.xml`,

@@ -4,12 +4,8 @@ import { toast } from 'sonner'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { REFERRAL_KEY } from '../config'
-
-// Only allow redirects to pages inside our own site ("/checkout"),
-// never "https://evil.com" or "//evil.com" (an "open redirect" vulnerability).
-function safeNext(next: string | null): string {
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/'
-}
+import { safeNext } from '../lib/safeNext'
+import GoogleButton from '../components/GoogleButton'
 
 function savedReferral(): string {
   try {
@@ -101,7 +97,16 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
         {isSignup ? 'Sign up to place orders and earn rewards.' : 'Log in to continue.'}
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-3">
+      <div className="mt-6">
+        <GoogleButton next={next} />
+      </div>
+      <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wide text-gray-400">
+        <span className="h-px flex-1 bg-gray-200" />
+        or
+        <span className="h-px flex-1 bg-gray-200" />
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-3">
         {isSignup && (
           <>
             <input
