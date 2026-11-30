@@ -122,6 +122,22 @@ suite('job queue on the production schema', () => {
     }
   })
 
+  // The rider has no login, so the browser calls these as "anon". If one is made private, the rider's page
+  // shows "No connection, try again" for everyone.
+  it('lets the rider’s page (no login) call everything it needs', async () => {
+    const calls = [
+      'rider_get_delivery(text)',
+      'rider_start_delivery(text)',
+      'rider_verify_qr(text, text)',
+      'rider_verify_otp(text, text)',
+      'rider_complete_delivery(text)',
+      'rider_report_failed(text, text, text)',
+    ]
+    for (const sig of calls) {
+      expect(await val<boolean>(`has_function_privilege('anon', 'public.${sig}', 'EXECUTE')`), sig).toBe(true)
+    }
+  })
+
   it('refuses the owner’s queue tools to a customer', async () => {
     const id = await customer(1)
     await db.query(`select set_config('test.uid', $1, false)`, [id])

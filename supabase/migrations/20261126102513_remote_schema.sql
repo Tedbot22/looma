@@ -4815,12 +4815,14 @@ REVOKE ALL ON TABLE "public"."public_store_reviews" FROM "postgres";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."public_store_reviews" TO "postgres";
 
-GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."public_store_reviews" TO "service_ELECT cron.schedule_in_database('looma-push-scheduler', '*/5 * * * *', '
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."public_store_reviews" TO "service_role";
+
+SELECT cron.schedule_in_database('looma-push-scheduler', '*/5 * * * *', '
   select net.http_post(
     url     := ''https://fhjxbzcdtjtahijkdxio.supabase.co/functions/v1/push-scheduler'',
     headers := jsonb_build_object(
       ''Content-Type'', ''application/json'',
-      ''x-webhook-secret'', ''LOOMA_8f2d9c71a6e4b0357c1f92d8e5a40b63c9d7e1f6a2b8054c''
+      ''x-webhook-secret'', ''<REPLACE-WITH-YOUR-SECRET>''
     ),
     body    := ''{}''::jsonb,
     timeout_milliseconds := 55000
