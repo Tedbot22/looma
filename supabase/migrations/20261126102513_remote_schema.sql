@@ -1610,7 +1610,7 @@ begin
   end loop;
 
   loop
-    v_code := 'LOOMA-' || upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
+    v_code := 'Looma-' || upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
     exit when not exists (select 1 from coupons where code = v_code);
   end loop;
 
@@ -4817,7 +4817,7 @@ GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."public_store_reviews" TO "service_role";
 
-SELECT cron.schedule_in_database('looma-push-scheduler', '*/5 * * * *', '
+SELECT cron.schedule_in_database('Looma-push-scheduler', '*/5 * * * *', '
   select net.http_post(
     url     := ''https://fhjxbzcdtjtahijkdxio.supabase.co/functions/v1/push-scheduler'',
     headers := jsonb_build_object(

@@ -124,7 +124,7 @@ function BannerCard({
           </div>
           <div>
             <label className={labelClass}>Line of text (optional)</label>
-            <input className={inputClass} value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="New thrift finds every week" />
+            <input className={inputClass} value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="New arrivals every week" />
           </div>
           <div>
             <label className={labelClass}>Button text (optional)</label>

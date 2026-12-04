@@ -68,7 +68,7 @@ export default function ProductPage() {
             title: pageTitle(product.name),
             description:
               tidy(product.description) ||
-              `Buy ${product.name} at ${STORE_NAME}. Thrift fashion in Nigeria, delivered to you.`,
+              `Buy ${product.name} at ${STORE_NAME}. Delivered to you.`,
             path: `/product/${product.id}`,
             image: product.images[0],
             ogType: 'product',

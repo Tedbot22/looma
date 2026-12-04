@@ -18,7 +18,7 @@ vi.mock('../lib/supabase', async () => {
 const fake = (supabaseModule as unknown as { fake: FakeSupabase }).fake
 
 beforeEach(() => {
-  vi.stubGlobal('window', { location: { origin: 'https://looma.test' } }) // these tests run without a browser
+  vi.stubGlobal('window', { location: { origin: 'https://Looma.test' } }) // these tests run without a browser
   fake.reset()
   signInWithOAuth.mockReset().mockResolvedValue({ error: null })
   updateUser.mockReset().mockResolvedValue({ error: null })
@@ -29,12 +29,12 @@ describe('signInWithGoogle', () => {
     await signInWithGoogle('/checkout?x=1')
     const options = signInWithOAuth.mock.calls[0][0]
     expect(options.provider).toBe('google')
-    expect(options.options.redirectTo).toBe(`https://looma.test/auth/callback?next=${encodeURIComponent('/checkout?x=1')}`)
+    expect(options.options.redirectTo).toBe(`https://Looma.test/auth/callback?next=${encodeURIComponent('/checkout?x=1')}`)
   })
 
   it('never carries an outside address through the redirect', async () => {
     await signInWithGoogle('https://evil.com')
-    expect(signInWithOAuth.mock.calls[0][0].options.redirectTo).toBe(`https://looma.test/auth/callback?next=%2F`)
+    expect(signInWithOAuth.mock.calls[0][0].options.redirectTo).toBe(`https://Looma.test/auth/callback?next=%2F`)
   })
 
   it('throws when Google cannot be opened', async () => {

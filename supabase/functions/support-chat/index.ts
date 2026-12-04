@@ -16,13 +16,13 @@
 //   GEMINI_API_KEY      required: your Google AI Studio API key
 //   GEMINI_MODEL        optional; default gemini-2.5-flash. Any current Gemini Flash model that
 //                       supports function calling works (check AI Studio for the latest name).
-//   STORE_NAME          optional; default LOOMA
+//   STORE_NAME          optional; default Looma
 //   WEBHOOK_SECRET      already set for notify-order; reused to alert the owner
 // @ts-nocheck
 import { admin, corsHeaders, getUserFromRequest, isAdminUser, json } from '../_shared/paystack.ts'
 
 const MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-2.5-flash'
-const STORE_NAME = Deno.env.get('STORE_NAME') ?? 'LOOMA'
+const STORE_NAME = Deno.env.get('STORE_NAME') ?? 'Looma'
 
 const MAX_MESSAGE_CHARS = 1000
 const MAX_USER_MESSAGES_PER_HOUR = 30
@@ -214,7 +214,7 @@ async function buildSystemPrompt() {
   const s = Object.fromEntries((settings ?? []).map((r) => [r.key, r.value]))
   const zoneText = (zones ?? []).map((z) => `- ${z.name}: ₦${Number(z.fee).toLocaleString('en-NG')}${z.kind === 'home' ? ' (home delivery, fee depends on distance)' : ''}`).join('\n')
 
-  return `You are the customer care assistant for ${STORE_NAME}, an online thrift clothing store in Nigeria. You chat with a logged-in customer.
+  return `You are the customer care assistant for ${STORE_NAME}, an online fashion store in Nigeria. You chat with a logged-in customer.
 
 STYLE
 - Warm, brief and plain. Usually 1 to 3 short sentences. No markdown, no bullet lists, no emojis unless the customer uses them.
@@ -222,7 +222,7 @@ STYLE
 - Amounts are in naira (₦).
 
 WHAT YOU KNOW
-- Every thrift item is unique, one of a kind. Once sold, it is gone.
+- Every item is unique, one of a kind. Once sold, it is gone.
 - Customers can cancel an order themselves from Account, then Orders, any time up to and including "confirmed". Once an order is out for delivery it can no longer be cancelled online.
 - Delivery areas and fees:
 ${zoneText || '(not available right now)'}

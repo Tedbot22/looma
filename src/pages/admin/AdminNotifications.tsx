@@ -333,7 +333,7 @@ function PromoPanel() {
       } else if (result.skippedCap > 0) {
         toast.info(`Everyone eligible (${result.skippedCap} over the weekly limit) was already skipped. Nothing was sent.`)
       } else {
-        toast.error('Nobody to send to: no customer has notifications turned on (or marketing messages are off for all of them).')
+        toast.error('No one to send to yet. No customer has notifications turned on.')
       }
     } else {
       const mine = result?.report?.promos?.find((p) => p.id === id)
@@ -344,7 +344,7 @@ function PromoPanel() {
       } else if ((mine.delivered ?? 0) > 0) {
         toast.success(`Sent to ${mine.delivered} ${mine.delivered === 1 ? 'customer' : 'customers'}`)
       } else if (!mine.audience) {
-        toast.error('Nobody to send to: no customer has notifications turned on (or marketing messages are off for all of them).')
+        toast.error('No one to send to yet. No customer has notifications turned on.')
       } else if (mine.errors?.length) {
         toast.error(`The push service rejected it: ${mine.errors.join(' | ')}`)
       } else if ((mine.noDevice ?? 0) > 0 || (mine.failed ?? 0) > 0) {
@@ -407,7 +407,7 @@ function PromoPanel() {
               maxLength={160}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="New thrift pieces are in. Come and pick yours before they go."
+              placeholder="New pieces are in. Come and pick yours before they go."
             />
           </div>
           <div>
@@ -442,7 +442,7 @@ function PromoPanel() {
             <div className="flex items-start gap-3 rounded-xl bg-white p-3 shadow-sm">
               <img src="/icons/icon-192.png" alt="" className="h-10 w-10 shrink-0 rounded-lg" />
               <div className="min-w-0">
-                <p className="text-[11px] uppercase tracking-wide text-gray-400">{STORE_NAME} · now</p>
+                <p className="text-[11px] text-gray-400">{STORE_NAME} · now</p>
                 <p className="truncate text-sm font-semibold">{title || 'Your title'}</p>
                 <p className="text-sm text-gray-600">{body || 'Your message will show here.'}</p>
               </div>

@@ -94,7 +94,7 @@ export default function OrderConfirmation() {
       .then((result) => {
         if (result.status === 'paid' || result.status === 'already_paid') {
           setPaymentProblem(null)
-          toast.success('Payment received. Thank you!')
+          toast.success('Payment received.')
         } else if (result.status === 'not_paid') {
           showProblem("We couldn't confirm a payment for this attempt. If you were charged, don't pay again: send us the reference below and we'll sort it out.")
         } else if (result.status === 'refunded') {
@@ -198,7 +198,7 @@ export default function OrderConfirmation() {
             : order.status === 'cancelled'
               ? `Order #${order.order_number} was cancelled`
               : justOrdered
-                ? 'Thank you! Your order is in.'
+                ? 'Order confirmed.'
                 : `Order #${order.order_number}`}
         </h1>
         <p className="mt-1 text-gray-500">

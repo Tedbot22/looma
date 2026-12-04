@@ -8,7 +8,7 @@ export function isStaleVersionError(error: unknown): boolean {
   return error instanceof Error && STALE_CHUNK.test(`${error.name} ${error.message}`)
 }
 
-const RELOAD_KEY = 'looma:stale-reload-at'
+const RELOAD_KEY = 'Looma:stale-reload-at'
 
 // Reloads the page, but at most once every 30 seconds, so a real outage can never turn into a reload loop.
 export function reloadOnce(reload: () => void): boolean {

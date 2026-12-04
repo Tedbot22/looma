@@ -12,15 +12,15 @@ export const LOGO_SRC_3 = '/logo3.png'
 export const WHATSAPP_NUMBER = '2348145043953' // TODO: replace with the owner's real number
 
 // Where an invite code (from a ?ref=CODE link) is remembered until the visitor signs up.
-export const REFERRAL_KEY = 'looma-ref'
+export const REFERRAL_KEY = 'Looma-ref'
 
 // ---- Search engine (SEO) text. Change these to match how you want the store to appear on Google. ----
 // Keep the title under about 60 characters and the description under about 155.
-export const SEO_TITLE = 'Looma | Thrift Fashion & Clothing Brand in Nigeria'
+export const SEO_TITLE = 'Looma | Online Fashion Store in Nigeria'
 export const SEO_DESCRIPTION =
-  'Looma brings you affordable thrift fashion and standout styles made for everyday confidence.'
+  'Fashion that fits your style and your budget. Shop clothing, shoes, bags and more at Looma.'
 
-// The store\'s public web address, with no slash at the end (e.g. https://looma.ng). Set VITE_SITE_URL in Vercel once you
+// The store\'s public web address, with no slash at the end (e.g. https://Looma.ng). Set VITE_SITE_URL in Vercel once you
 // have your own domain. Until then the address the visitor is on is used.
 export const SITE_URL: string =
   ((import.meta.env.VITE_SITE_URL as string | undefined) ?? '').replace(/\/$/, '') ||

@@ -99,7 +99,7 @@ export default function HeroCarousel({ banners }: { banners: Banner[] }) {
                 <div className="absolute inset-0 flex items-end px-5 pb-11 sm:items-center sm:px-12 sm:pb-0 lg:px-20">
                   <div className="max-w-xl text-white">
                     {b.title && (
-                      <h2 className={`text-xl font-extrabold leading-tight tracking-tight drop-shadow-sm min-[400px]:text-2xl sm:text-4xl lg:text-5xl ${rise('delay-100')}`}>
+                      <h2 className={`text-xl font-bold leading-tight tracking-tight drop-shadow-sm min-[400px]:text-2xl sm:text-4xl lg:text-5xl ${rise('delay-100')}`}>
                         {b.title}
                       </h2>
                     )}

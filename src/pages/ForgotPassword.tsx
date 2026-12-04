@@ -32,11 +32,11 @@ export default function ForgotPassword() {
     // We say the same thing whether or not the email has an account, so nobody can use this form
     // to find out who is registered. Only real problems (too many requests, no connection) are shown.
     if (error && (error.status === 429 || /rate|limit|seconds/i.test(error.message))) {
-      toast.error('Too many requests. Please wait a minute and try again.')
+      toast.error('Too many requests. Wait a minute and try again.')
       return
     }
     if (error && /fetch|network/i.test(error.message)) {
-      toast.error('No connection. Please check your internet and try again.')
+      toast.error('No connection. Check your internet and try again.')
       return
     }
     setSentTo(address)

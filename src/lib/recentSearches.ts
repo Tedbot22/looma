@@ -1,7 +1,7 @@
 // The last few things this person searched for, kept on their device and shown when the search box is
 // opened empty. Nothing here is sent anywhere.
 
-const KEY = 'looma:recent-searches'
+const KEY = 'Looma:recent-searches'
 const MAX = 6
 
 export function getRecentSearches(): string[] {

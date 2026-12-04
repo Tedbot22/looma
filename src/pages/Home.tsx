@@ -101,7 +101,7 @@ export default function Home() {
   return (
     <div>
       {/* The page's main heading for search engines. Screen readers get it too. */}
-      <h1 className="sr-only">{STORE_NAME}: thrift fashion and clothing in Nigeria</h1>
+      <h1 className="sr-only">{STORE_NAME}: fashion and clothing in Nigeria</h1>
       {/* Category chips: one compact row above the banner. Swipe sideways; the scrollbar is hidden. */}
       {categoriesLoading ? (
         <CategoryRowSkeleton />
@@ -126,7 +126,7 @@ export default function Home() {
 
       {/* Today's deals always sit above Recently viewed and Recommended. */}
       {(pool.isLoading || deals.length > 0) && (
-        <Section title="Today's deals" subtitle=" " to="/todays-deals">
+        <Section title="Today's deals" to="/todays-deals">
           {pool.isLoading ? <RowSkeleton /> : <Products items={deals} />}
         </Section>
       )}

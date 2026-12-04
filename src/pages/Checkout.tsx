@@ -181,7 +181,7 @@ export default function Checkout() {
     e.preventDefault()
     if (submitting) return // guards against double-clicks creating two orders
     if (!zone) {
-      toast.error('Please choose how you want your order delivered.')
+      toast.error('Choose a delivery option.')
       return
     }
     setSubmitting(true)
@@ -252,7 +252,7 @@ export default function Checkout() {
           toast.error("That delivery option isn't available right now. Please choose another.")
           break
         default:
-          toast.error('Something went wrong placing your order. Please try again.')
+          toast.error("Something went wrong placing your order. Please try again.")
       }
       setSubmitting(false)
       return

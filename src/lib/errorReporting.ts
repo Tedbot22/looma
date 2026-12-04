@@ -6,7 +6,7 @@ export type ErrorContext = Record<string, unknown>
 export type ErrorReporter = (error: unknown, context?: ErrorContext) => void
 
 const consoleReporter: ErrorReporter = (error, context) => {
-  console.error('[looma]', error, context ?? '')
+  console.error('[Looma]', error, context ?? '')
 }
 
 let reporter: ErrorReporter = consoleReporter

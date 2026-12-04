@@ -284,7 +284,7 @@ async function notifySupport(conversationId: string): Promise<Response> {
   const summary = String(c.summary ?? 'The customer needs help.')
   const digits = waDigits(phone)
   const waLink = digits
-    ? `https://wa.me/${digits}?text=${encodeURIComponent(`Hi ${name}, this is ${Deno.env.get('STORE_NAME') ?? 'LOOMA'} replying to your message${c.orders?.order_number ? ` about order #${c.orders.order_number}` : ''}. `)}`
+    ? `https://wa.me/${digits}?text=${encodeURIComponent(`Hi ${name}, this is ${Deno.env.get('STORE_NAME') ?? 'Looma'} replying to your message${c.orders?.order_number ? ` about order #${c.orders.order_number}` : ''}. `)}`
     : null
 
   const { data: devices } = await supabase.from('device_tokens').select('id, token')

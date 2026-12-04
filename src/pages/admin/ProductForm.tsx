@@ -35,7 +35,7 @@ const MAX_IMAGES = 6
 const QUICK_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
 
 // The product details you typed last time are kept on this device and pre-filled for the next product.
-const LAST_DETAILS_KEY = 'looma:last-product-details'
+const LAST_DETAILS_KEY = 'Looma:last-product-details'
 function readLastDetails(): string {
   try {
     return localStorage.getItem(LAST_DETAILS_KEY) ?? ''

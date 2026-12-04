@@ -14,9 +14,9 @@
 //   TERMII_SENDER_ID   your approved sender ID
 //   TERMII_BASE_URL    optional; your account's base URL (default https://api.ng.termii.com)
 //   TERMII_CHANNEL     optional; "dnd" (default, reaches all numbers) or "generic"
-//   STORE_NAME         optional; shown at the start of the text (default LOOMA)
+//   STORE_NAME         optional; shown at the start of the text (default Looma)
 //   SMS_DRY_RUN        optional; "true" = don't send, print the text in the function logs (TESTING ONLY)
-//supabase secrets set TERMII_API_KEY=tlv_gszDxtGXqitwZS4JBy0cQ8uuqacvCMSeSfaJrx1S3_M TERMII_SENDER_ID=your_sender TERMII_BASE_URL=https://v4.api.termii.com STORE_NAME=LOOMA
+//supabase secrets set TERMII_API_KEY=tlv_gszDxtGXqitwZS4JBy0cQ8uuqacvCMSeSfaJrx1S3_M TERMII_SENDER_ID=your_sender TERMII_BASE_URL=https://v4.api.termii.com STORE_NAME=Looma
 // @ts-nocheck
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
     return json({ ok: false, code: 'NO_PHONE' })
   }
 
-  const store = Deno.env.get('STORE_NAME') ?? 'LOOMA'
+  const store = Deno.env.get('STORE_NAME') ?? 'Looma'
   const minutes = Math.round(Number(data.expires_in_seconds) / 60)
   const text =
     `${store}: your delivery code is ${data.otp}. Give it to your rider only when they are with you. ` +

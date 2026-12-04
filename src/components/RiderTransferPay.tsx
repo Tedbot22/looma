@@ -84,7 +84,7 @@ export default function RiderTransferPay({ token, riderStatus, expected, onState
             ? reply.message
             : reply.code === 'NETWORK'
               ? 'No connection. Nothing was changed. Try again.'
-              : 'Could not create the account. Try again, or contact LOOMA.'
+              : 'Could not create the account. Try again, or contact Looma.'
         )
       }
     } finally {
@@ -117,8 +117,8 @@ export default function RiderTransferPay({ token, riderStatus, expected, onState
           <>
             <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-900">
               {loadFailed
-                ? "Couldn't load the payment option. Check your connection and try again. If it keeps failing, contact LOOMA."
-                : 'Transfer payment is not available for this order. Contact LOOMA.'}
+                ? "Couldn't load the payment option. Check your connection and try again. If it keeps failing, contact Looma."
+                : 'Transfer payment is not available for this order. Contact Looma.'}
             </p>
             <button onClick={refresh} className="w-full rounded-lg border border-gray-300 px-4 py-2.5 font-medium">
               Try again

@@ -126,7 +126,7 @@ export interface OrderEvent {
   created_at: string
 }
 
-// A campus LOOMA delivers to, with its delivery fee.
+// A campus Looma delivers to, with its delivery fee.
 export interface DeliveryZone {
   id: string
   name: string

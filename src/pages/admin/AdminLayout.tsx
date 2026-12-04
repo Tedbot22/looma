@@ -90,7 +90,7 @@ export default function AdminLayout() {
     <nav aria-label="Admin" className="space-y-5">
       {groups.map((g) => (
         <div key={g.title}>
-          <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wide text-gray-400">{g.title}</p>
+          <p className="mb-1 px-3 text-xs font-medium text-gray-500">{g.title}</p>
           <ul className="space-y-0.5">
             {g.items.map((item) => (
               <li key={item.to}>

@@ -22,13 +22,13 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
 
   return (
     <nav aria-label={title} className="border-t border-white/10 last:border-b sm:border-0 sm:last:border-0">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-white">
+      <h3 className="text-sm font-medium text-white">
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-controls={panelId}
-          className="flex w-full items-center justify-between py-4 text-left uppercase tracking-wide sm:pointer-events-none sm:cursor-default sm:py-0 sm:pb-4"
+          className="flex w-full items-center justify-between py-4 text-left sm:pointer-events-none sm:cursor-default sm:py-0 sm:pb-4"
         >
           {title}
           <ChevronDown
@@ -205,7 +205,7 @@ export default function Footer() {
           <p>
             © {new Date().getFullYear()} {STORE_NAME}. All rights reserved.
           </p>
-          <p>Secure online payments by Paystack · Pay on delivery available</p>
+          <p>Secure payments by Paystack</p>
         </div>
       </div>
     </footer>

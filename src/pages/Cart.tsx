@@ -41,7 +41,7 @@ export default function Cart() {
     return (
       <div className="py-20 text-center">
         <h1 className="text-2xl font-semibold">Your cart is empty</h1>
-        <p className="mt-2 text-gray-400">Find something you love and it'll show up here.</p>
+        <p className="mt-2 text-gray-400">Items you add will show up here.</p>
         <Link
           to="/shop"
           className="mt-6 inline-block rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white"

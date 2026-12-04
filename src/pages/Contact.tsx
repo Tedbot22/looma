@@ -36,14 +36,14 @@ export default function Contact() {
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Card icon={<MessageCircle size={20} />} title="WhatsApp (fastest)">
+        <Card icon={<MessageCircle size={20} />} title="WhatsApp">
           <a
             href={whatsappLink(`Hi ${STORE_NAME}, I have a question.`)}
             target="_blank"
             rel="noopener noreferrer"
             className="font-medium text-brand underline"
           >
-            Chat with us on WhatsApp
+            Chat on WhatsApp
           </a>
         </Card>
 

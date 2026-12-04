@@ -77,7 +77,7 @@ suite('reminder pipeline (database + worker)', () => {
     return runJobs({
       worker: over.worker ?? 'test-worker',
       queue: portFor(client),
-      handlers: createPushHandlers({ db: pushDbFor(client), send: service.send, siteUrl: 'https://looma.example', sendEmail: async () => false }),
+      handlers: createPushHandlers({ db: pushDbFor(client), send: service.send, siteUrl: 'https://Looma.example', sendEmail: async () => false }),
       deadline: Date.now() + 30_000,
       maxJobs: over.maxJobs,
     })

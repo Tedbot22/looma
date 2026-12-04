@@ -190,7 +190,7 @@ function cartMessage(stage: 1 | 2, c: { item_count: number; first_item: string; 
   return {
     title: 'Your cart is still waiting',
     body: c.has_last_one
-      ? `Thrifted pieces are one of a kind, and ${more <= 0 ? 'yours' : 'some of yours'} could be gone soon. Check out before someone else grabs it.`
+      ? `Every piece is one of a kind, and ${more <= 0 ? 'yours' : 'some of yours'} could be gone soon. Check out before someone else grabs it.`
       : `${what} ${more <= 0 ? 'is' : 'are'} still saved for you. Check out when you're ready.`,
   }
 }

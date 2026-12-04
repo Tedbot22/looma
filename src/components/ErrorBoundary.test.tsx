@@ -80,7 +80,7 @@ describe('ErrorBoundary', () => {
 
   it('treats a page that failed to load after an update as "reload", and reloads by itself once', () => {
     const onReload = vi.fn()
-    const stale = 'Failed to fetch dynamically imported module: https://looma.app/assets/Shop-abc123.js'
+    const stale = 'Failed to fetch dynamically imported module: https://Looma.app/assets/Shop-abc123.js'
     const { unmount } = render(
       <ErrorBoundary onReload={onReload}>
         <Bomb message={stale} />

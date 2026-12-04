@@ -103,13 +103,13 @@ Deno.serve(async (req) => {
     .select('id', { count: 'exact', head: true })
     .eq('order_id', order.id)
   if ((count ?? 0) >= MAX_ACCOUNTS_PER_ORDER) {
-    return json({ ok: false, code: 'TRANSFER_LIMIT', message: 'Too many transfer accounts for this order. Contact LOOMA.' })
+    return json({ ok: false, code: 'TRANSFER_LIMIT', message: 'Too many transfer accounts for this order. Contact Looma.' })
   }
 
   // Paystack wants an email for the customer.
   const { data: userData } = await admin.auth.admin.getUserById(order.user_id)
   const email = userData?.user?.email
-  if (!email) return json({ ok: false, code: 'NO_EMAIL', message: 'This customer has no email on file. Collect cash or contact LOOMA.' })
+  if (!email) return json({ ok: false, code: 'NO_EMAIL', message: 'This customer has no email on file. Collect cash or contact Looma.' })
 
   const reference = `cod-${order.id}-${Date.now()}`
   const amountKobo = Math.round(Number(order.total) * 100)
@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
     return json({
       ok: false,
       code: 'TRANSFER_UNAVAILABLE',
-      message: 'Transfer payment is not available right now. Collect cash or contact LOOMA.',
+      message: 'Transfer payment is not available right now. Collect cash or contact Looma.',
     })
   }
 

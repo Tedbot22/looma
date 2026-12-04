@@ -10,12 +10,12 @@ import { absoluteUrl, pageTitle, useSeo, type SeoOptions } from '../lib/seo'
 const PUBLIC_PAGES: Record<string, { title: string; description: string }> = {
   '/': { title: SEO_TITLE, description: SEO_DESCRIPTION },
   '/shop': {
-    title: pageTitle('Shop Thrift Clothing & Fashion'),
-    description: `Browse ${STORE_NAME}'s thrift clothing, quality thrift pieces and affordable fashion.`,
+    title: pageTitle('Shop Clothing & Fashion'),
+    description: `Browse clothing, shoes, bags and more at ${STORE_NAME}. Good style at prices that make sense.`,
   },
   '/about': {
     title: pageTitle('About Us'),
-    description: `Learn about ${STORE_NAME}: thrift fashion, style and confidence for you.`,
+    description: `Learn about ${STORE_NAME}: fashion that fits your style and your budget.`,
   },
   '/faq': {
     title: pageTitle('Frequently Asked Questions'),
@@ -48,7 +48,7 @@ export default function RouteSeo() {
     ? null
     : page
       ? { ...page, path, noindex: filtered }
-      : { title: pageTitle('Thrift Fashion'), path, noindex: true }
+      : { title: pageTitle('Fashion'), path, noindex: true }
 
   useSeo(options)
   useSiteSchema()
@@ -82,7 +82,7 @@ function useSiteSchema() {
           '@type': 'WebSite',
           '@id': `${SITE_URL}/#website`,
           name: STORE_NAME,
-          alternateName: ['Looma', 'Looma Thrift'],
+          alternateName: ['Looma'],
           url: `${SITE_URL}/`,
           publisher: { '@id': `${SITE_URL}/#store` },
         },

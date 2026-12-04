@@ -26,7 +26,7 @@ export default function AdminJobs() {
     mutationFn: (id: number) => requeueJob(id),
     onSuccess: (changed) => {
       if (changed) toast.success('It will be tried again within a few minutes.')
-      else toast.info('That one is not waiting any more.')
+      else toast.info('That one is not waiting anymore.')
       refresh()
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -84,7 +84,7 @@ export default function AdminJobs() {
                 </p>
                 <p className="mt-1 text-sm text-gray-600">
                   {data.enabled
-                    ? 'Each reminder is retried automatically if it fails, and anything that cannot be sent is listed below.'
+                    ? 'Each reminder is retried automatically if it fails, and anything that can\'t be sent is listed below.'
                     : 'Reminders are sent by the old sender: if one fails it is simply tried again later, with no record of why.'}
                 </p>
               </div>

@@ -61,28 +61,28 @@ export const DEAD_LINK_CODES = [
 // Plain-language messages for every code the server can send back.
 export const MESSAGES: Record<string, { title: string; text: string }> = {
   LINK_INVALID: {
-    title: 'This link is not valid',
-    text: 'Check that you opened the full link you were sent. If it still fails, ask LOOMA for a new one.',
+    title: 'This link isn\'t valid',
+    text: 'Check that you opened the full link you were sent. If it still fails, ask Looma for a new one.',
   },
   LINK_REVOKED: {
     title: 'This link has been cancelled',
-    text: 'LOOMA has replaced or withdrawn it. Ask them for your current link.',
+    text: 'Looma has replaced or withdrawn it. Ask them for your current link.',
   },
   LINK_EXPIRED: {
     title: 'This link has expired',
-    text: 'Ask LOOMA to send you a new link for this delivery.',
+    text: 'Ask Looma to send you a new link for this delivery.',
   },
   CANCELLED: {
     title: 'This delivery was cancelled',
-    text: 'You do not need to deliver this order. Contact LOOMA if you think this is a mistake.',
+    text: 'You don\'t need to deliver this order. Contact Looma if you think that\'s a mistake.',
   },
   REASSIGNED: {
     title: 'This delivery was given to another rider',
-    text: 'This link no longer works. Contact LOOMA if you were not expecting this.',
+    text: 'This link no longer works. Contact Looma if you were not expecting this.',
   },
   DELIVERY_FAILED: {
     title: 'Delivery attempt recorded as failed',
-    text: 'This link is closed. LOOMA will arrange the next step.',
+    text: 'This link is closed. Looma will arrange the next step.',
   },
   ALREADY_DELIVERED: {
     title: 'This order has already been delivered',
@@ -90,11 +90,11 @@ export const MESSAGES: Record<string, { title: string; text: string }> = {
   },
   NETWORK: {
     title: 'No connection',
-    text: 'We could not reach the server, so nothing was changed. Check your data or Wi-Fi and try again.',
+    text: 'We couldn\'t reach the server, so nothing was changed. Check your internet connection and try again.',
   },
   QR_INVALID: {
-    title: 'That is not a valid delivery code',
-    text: 'Ask the customer to open this order in their LOOMA account and tap "Show Delivery QR", then scan again.',
+    title: 'Invalid delivery code',
+    text: 'Ask the customer to open this order in their Looma account and tap "Show Delivery QR", then scan again.',
   },
   QR_EXPIRED: {
     title: 'That code has expired',
@@ -109,7 +109,7 @@ export const MESSAGES: Record<string, { title: string; text: string }> = {
     text: 'Please wait about 10 minutes, then try again.',
   },
   OTP_INVALID: {
-    title: 'That code is not correct',
+    title: 'Incorrect OTP code',
     text: 'Check the 6 digits with the customer and try again. If they have not asked for a code yet, ask them to tap "Can\'t use the QR?" in their account.',
   },
   OTP_EXPIRED: {
@@ -126,15 +126,15 @@ export const MESSAGES: Record<string, { title: string; text: string }> = {
   },
   OTP_LIMIT: {
     title: 'Too many codes requested',
-    text: 'No more codes can be sent for this delivery. Contact LOOMA so they can help verify it.',
+    text: 'No more codes can be sent for this delivery. Contact Looma so they can help verify it.',
   },
   SMS_FAILED: {
     title: "The text couldn't be sent",
-    text: 'Check that the customer can receive text messages and try again. If it keeps failing, contact LOOMA.',
+    text: 'Check that the customer can receive text messages and try again. If it keeps failing, contact Looma.',
   },
   NO_PHONE: {
     title: 'No usable phone number on this order',
-    text: 'We cannot text this customer. Contact LOOMA so they can help verify the delivery.',
+    text: 'We are unable to contact this customer directly. Please contact Looma for assistance with verifying the delivery.',
   },
   ALREADY_VERIFIED: {
     title: 'The customer is already verified',
@@ -142,7 +142,7 @@ export const MESSAGES: Record<string, { title: string; text: string }> = {
   },
   OTP_FORMAT: {
     title: 'Enter all 6 digits',
-    text: 'The code is 6 numbers long.',
+    text: 'The code should be 6 digits.',
   },
   NOT_VERIFIED: {
     title: "The customer's code has not been scanned yet",
@@ -154,7 +154,7 @@ export const MESSAGES: Record<string, { title: string; text: string }> = {
   },
   ORDER_CLOSED: {
     title: 'This order can no longer be delivered',
-    text: 'It was cancelled or closed. Contact LOOMA.',
+    text: 'It was cancelled or closed. Contact Looma.',
   },
   INVALID_REASON: {
     title: 'Choose a reason',
@@ -166,7 +166,7 @@ export const MESSAGES: Record<string, { title: string; text: string }> = {
   },
   ERROR: {
     title: 'Something went wrong',
-    text: 'Please try again. If it keeps happening, contact LOOMA.',
+    text: 'Please try again. If it keeps happening, contact Looma.',
   },
 }
 

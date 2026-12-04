@@ -34,7 +34,7 @@ export default function Invite() {
   if (!profile) return <p className="py-20 text-center text-gray-400">Loading…</p>
 
   const link = `${window.location.origin}/?ref=${profile.referral_code}`
-  const shareText = `Discover amazing thrift finds at student-friendly prices on ${STORE_NAME}! Sign up using my link and start shopping for great deals:`
+  const shareText = `Fashion finds at prices that make sense, on ${STORE_NAME}. Sign up with my link and see what is new:`
 
   // Vouchers earned from invites so far. Each one used up a block of friends.
   const earned = coupons.filter((c) => c.source === 'referral')

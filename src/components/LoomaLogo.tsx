@@ -1,4 +1,4 @@
-// PLACEHOLDER for the official LOOMA logo, used as the assistant's avatar in the support chat.
+// PLACEHOLDER for the official Looma logo, used as the assistant's avatar in the support chat.
 // To use the real logo: put the image in /public (for example /public/logo.png), then replace the
 
 import { useState } from "react";

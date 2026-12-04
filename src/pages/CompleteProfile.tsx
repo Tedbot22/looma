@@ -45,11 +45,11 @@ export default function CompleteProfile() {
     e.preventDefault()
     const digits = phone.replace(/\D/g, '')
     if (digits.length < 10 || digits.length > 15) {
-      toast.error('Please enter a valid phone number.')
+      toast.error('Enter a valid phone number.')
       return
     }
     if (!acceptedTerms) {
-      toast.error('Please accept the Terms and Conditions to continue.')
+      toast.error('Accept the Terms and Conditions to continue.')
       return
     }
 
@@ -67,7 +67,7 @@ export default function CompleteProfile() {
         /* storage blocked: nothing to clear */
       }
       await queryClient.invalidateQueries({ queryKey: queryKeys.account.profile(user!.id) })
-      toast.success(referralApplied ? 'Account ready. Your referral was applied!' : 'Account ready!')
+      toast.success(referralApplied ? 'Account ready. Referral applied.' : 'Account ready.')
       navigate(next, { replace: true })
     } catch (err) {
       toast.error(errorMessage(err))

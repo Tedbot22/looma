@@ -6,9 +6,9 @@
 
 const STORE_NAME = 'Looma'
 const SHARE_IMAGE = '/og-image.png'
-const DEFAULT_TITLE = 'Looma | Thrift Fashion & Clothing Brand in Nigeria'
+const DEFAULT_TITLE = 'Looma | Online Fashion Store in Nigeria'
 const DEFAULT_DESCRIPTION =
-  'Looma brings you affordable thrift fashion and standout styles made for everyday confidence.'
+  'Fashion that fits your style and your budget. Shop clothing, shoes, bags and more at Looma.'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const isUuid = (v: string | null): v is string => !!v && UUID.test(v)
@@ -109,7 +109,7 @@ async function productSeo(origin: string, id: string): Promise<SeoData | null> {
   const images = p.images ?? []
   return {
     title: `${p.name} | ${STORE_NAME}`,
-    description: tidy(p.description) || `Buy ${p.name} at ${STORE_NAME}. Thrift fashion in Nigeria, delivered to you.`,
+    description: tidy(p.description) || `Buy ${p.name} at ${STORE_NAME}. Delivered to you.`,
     path: `/product/${p.id}`,
     image: images[0] ?? SHARE_IMAGE,
     ogType: 'product',
@@ -142,8 +142,8 @@ async function categorySeo(_origin: string, id: string): Promise<SeoData | null>
   const c = rows[0]
   if (!c) return null
   return {
-    title: `${c.name} | Thrift Clothing | ${STORE_NAME}`,
-    description: `Shop thrift ${c.name.toLowerCase()} at ${STORE_NAME}. Affordable prices delivered in Nigeria.`,
+    title: `Shop ${c.name} | ${STORE_NAME}`,
+    description: `Shop ${c.name.toLowerCase()} at ${STORE_NAME}. Great prices, delivered to you.`,
     path: `/shop/${c.id}`,
     image: SHARE_IMAGE,
     ogType: 'website',

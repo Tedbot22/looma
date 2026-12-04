@@ -64,7 +64,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
         if (error) throw error
 
         if (data.session) {
-          toast.success('Account created!')
+          toast.success('Welcome to Looma. Your account is ready.')
           navigate(next, { replace: true })
         } else {
           // Email confirmation is switched on in Supabase.

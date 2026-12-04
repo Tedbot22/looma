@@ -20,7 +20,7 @@ function siteUrlInHtml(siteUrl: string): Plugin {
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL // e.g. looma.vercel.app (set by Vercel while building)
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL // e.g. Looma.vercel.app (set by Vercel while building)
   const siteUrl = (env.VITE_SITE_URL || (vercelHost ? `https://${vercelHost}` : '')).replace(/\/$/, '')
 
   return {

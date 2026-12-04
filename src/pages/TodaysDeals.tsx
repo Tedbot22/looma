@@ -24,7 +24,7 @@ export default function TodaysDeals() {
 
       {pool.isLoading && <ProductGridSkeleton count={10} />}
       {pool.error && <p className="text-red-600">Couldn't load the deals.</p>}
-      {!pool.isLoading && items.length === 0 && <p className="text-gray-500">Nothing in stock right now. Check back soon!</p>}
+      {!pool.isLoading && items.length === 0 && <p className="text-gray-500">No deals right now. Check back soon.</p>}
 
       <div className={PRODUCT_GRID}>
         {items.map((p) => (

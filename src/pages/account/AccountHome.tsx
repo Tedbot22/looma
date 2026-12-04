@@ -39,7 +39,7 @@ function MenuList({ items }: { items: MenuItem[] }) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-6">
-      <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{title}</h2>
+      <h2 className="mb-2 px-1 text-sm font-medium text-gray-500">{title}</h2>
       {children}
     </section>
   )
@@ -77,14 +77,14 @@ export default function AccountHome() {
 
   const legal: MenuItem[] = [
     { to: '/about', label: 'About us', hint: 'Who we are', icon: Info },
-    { to: '/privacy', label: 'Privacy Policy', hint: 'How We Protect Your Data', icon: ShieldCheck },
-    { to: '/terms', label: 'Terms and Conditions', hint: 'Store Guidelines', icon: FileText },
+    { to: '/privacy', label: 'Privacy Policy', hint: 'How we protect your data', icon: ShieldCheck },
+    { to: '/terms', label: 'Terms and Conditions', hint: 'Store guidelines', icon: FileText },
   ]
 
   async function handleSignOut() {
     const ok = await dialog.confirm({
       title: 'Log out?',
-      message: "Are you sure you want to log out?.",
+      message: "Log out of your account?",
       confirmLabel: 'Confirm',
     })
     if (!ok) return

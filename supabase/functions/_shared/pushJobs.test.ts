@@ -38,7 +38,7 @@ function setup(over: { stale?: boolean; devices?: { id: string; subscription: un
     db,
     now: () => NOW,
     log: (m) => state.logs.push(m),
-    siteUrl: 'https://looma.example',
+    siteUrl: 'https://Looma.example',
     send: async (to, payload, options) => {
       const key = JSON.stringify((to as { endpoint?: string }).endpoint ?? to)
       const failure = over.sendFails?.[JSON.parse(key)]
@@ -245,7 +245,7 @@ describe('owner.orders_waiting', () => {
     expect(mail.html).toContain('pay on delivery')
     expect(mail.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
     expect(mail.html).not.toContain('<script>')
-    expect(mail.html).toContain('https://looma.example/admin/orders')
+    expect(mail.html).toContain('https://Looma.example/admin/orders')
   })
 
   it('counts an email alone as reaching the owner', async () => {

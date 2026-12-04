@@ -71,7 +71,7 @@ function ZoneCard({ zone, onChanged }: { zone: DeliveryZone; onChanged: () => vo
 
   return (
     <li className={`rounded-xl border p-4 ${zone.is_active ? 'border-gray-200 bg-white' : 'border-dashed border-gray-300 bg-gray-50'}`}>
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
+      <p className="mb-2 text-sm font-medium text-gray-500">
         {isHome ? 'Home delivery' : 'Campus delivery'}
       </p>
 

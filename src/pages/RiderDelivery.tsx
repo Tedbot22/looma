@@ -285,7 +285,7 @@ export default function RiderDeliveryPage() {
       {scanning && <QrScanner onScan={onScanned} onClose={() => setScanning(false)} />}
 
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">{STORE_NAME} delivery</p>
+        <p className="text-sm font-medium text-gray-500">{STORE_NAME} delivery</p>
         <h1 className="text-2xl font-bold">Order #{o.order_number}</h1>
       </div>
 
@@ -334,7 +334,7 @@ export default function RiderDeliveryPage() {
           tone="amber"
           icon={<Banknote size={22} />}
           title={`Customer must pay ${formatNaira(o.amount_to_collect)} by transfer`}
-          text="Do NOT accept cash. Create the transfer account below; you can confirm delivery once payment shows as paid."
+          text="Do not accept cash. Generate the transfer account below and confirm delivery only after payment is verified."
         />
       )}
 
