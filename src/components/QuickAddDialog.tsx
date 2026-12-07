@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useCart } from '../context/CartContext'
 import { toCartItem } from '../lib/variants'
+import QuantityStepper from './QuantityStepper'
 import VariantPicker from './VariantPicker'
 import PriceTag from './PriceTag'
 import type { ProductVariant, ProductWithVariants } from '../lib/types'
@@ -15,7 +16,7 @@ interface Props {
 
 // A small sheet for picking a color/size when adding straight from the shop page.
 export default function QuickAddDialog({ product, variants, onClose }: Props) {
-  const { addItem } = useCart()
+  const { items, addItem, setQuantity, removeItem } = useCart()
   const [selectedId, setSelectedId] = useState(variants[0].id)
   const selected = variants.find((v) => v.id === selectedId) ?? variants[0]
 
@@ -26,10 +27,25 @@ export default function QuickAddDialog({ product, variants, onClose }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
+  // How many of the *selected option* are in the cart. Switching option switches this count.
+  const qty = items.find((i) => i.variantId === selected.id)?.quantity ?? 0
+
+  // The sheet stays open after adding, so the button turns into a - 1 + stepper for the selected option.
   function add() {
     addItem(toCartItem(product, selected), 1)
-    toast.success('Added to cart')
-    onClose()
+  }
+
+  function decrease() {
+    if (qty <= 1) removeItem(selected.id)
+    else setQuantity(selected.id, qty - 1)
+  }
+
+  function increase() {
+    if (qty >= selected.stock) {
+      toast.message(`Only ${selected.stock} available.`)
+      return
+    }
+    setQuantity(selected.id, qty + 1)
   }
 
   return (
@@ -64,12 +80,36 @@ export default function QuickAddDialog({ product, variants, onClose }: Props) {
           </p>
         )}
 
-        <button
-          onClick={add}
-          className="mt-5 w-full rounded-lg bg-brand py-3 font-semibold text-white hover:bg-brand-light"
-        >
-          Add to cart
-        </button>
+        <div className="mt-5">
+          {qty > 0 ? (
+            <>
+              <QuantityStepper
+                // Keyed by option so the stepper re-animates when you switch between options.
+                key={selected.id}
+                label={product.name}
+                quantity={qty}
+                max={selected.stock}
+                onDecrease={decrease}
+                onIncrease={increase}
+              />
+              <button
+                type="button"
+                onClick={onClose}
+                className="mt-3 w-full rounded-lg border border-gray-200 py-2.5 text-sm font-semibold text-gray-700 hover:border-gray-400"
+              >
+                Done
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={add}
+              className="w-full rounded-lg bg-brand py-3 font-semibold text-white hover:bg-brand-light"
+            >
+              Add to cart
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Heart, ImageOff, Minus, Plus, ShoppingCart } from 'lucide-react'
+import { Heart, ImageOff, ShoppingCart } from 'lucide-react'
 import { toast } from 'sonner'
 import PriceTag from './PriceTag'
+import QuantityStepper from './QuantityStepper'
 import QuickAddDialog from './QuickAddDialog'
 import { useCart } from '../context/CartContext'
 import { useWishlist } from '../context/WishlistContext'
@@ -53,6 +54,11 @@ export default function ProductCard({ product }: { product: ProductWithVariants 
   // With several options (sizes, colours) the button opens a small picker instead.
   const single = inStock.length === 1 ? inStock[0] : null
   const cartQty = single ? (cartItems.find((i) => i.variantId === single.id)?.quantity ?? 0) : 0
+
+  // With several options the quantity is adjusted inside the picker (per option); the card just shows
+  // how many of this product, across all its options, are already in the cart.
+  const variantIds = new Set(variants.map((v) => v.id))
+  const multiInCart = single ? 0 : cartItems.filter((i) => variantIds.has(i.variantId)).reduce((n, i) => n + i.quantity, 0)
 
   function quickAdd() {
     if (single) {
@@ -141,42 +147,22 @@ export default function ProductCard({ product }: { product: ProductWithVariants 
         {!soldOut && (
           <div className="pt-2">
             {single && cartQty > 0 ? (
-              <div
-                role="group"
-                aria-label={`${product.name} quantity in cart`}
-                className="pop-in flex items-center justify-between gap-2"
-              >
-                <button
-                  type="button"
-                  onClick={decrease}
-                  aria-label={cartQty <= 1 ? `Remove ${product.name} from cart` : 'One less'}
-                  className="rounded-md bg-brand p-2.5 text-white transition-transform hover:bg-brand-light active:scale-90 sm:px-3"
-                >
-                  <Minus size={16} />
-                </button>
-                <span className="text-sm font-bold tabular-nums text-gray-900" aria-live="polite">
-                  <span key={cartQty} className="count-bump">
-                    {cartQty}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={increase}
-                  aria-label="One more"
-                  disabled={cartQty >= single.stock}
-                  className="rounded-md bg-brand p-2.5 text-white transition-transform hover:bg-brand-light active:scale-90 disabled:opacity-40 sm:px-3"
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
+              <QuantityStepper
+                label={product.name}
+                quantity={cartQty}
+                max={single.stock}
+                onDecrease={decrease}
+                onIncrease={increase}
+              />
             ) : (
               <button
                 type="button"
                 onClick={quickAdd}
-                aria-label={`Add ${product.name} to cart`}
+                aria-label={multiInCart > 0 ? `Choose options for ${product.name}, ${multiInCart} in cart` : `Add ${product.name} to cart`}
                 className="pop-in flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-brand px-2 py-2.5 text-[11px] font-semibold text-white transition-transform hover:bg-brand-light active:scale-[0.97] sm:gap-2 sm:px-3 sm:text-xs"
               >
-                <ShoppingCart size={15} className="shrink-0" /> Add to cart
+                <ShoppingCart size={15} className="shrink-0" />
+                {multiInCart > 0 ? `In cart (${multiInCart})` : 'Add to cart'}
               </button>
             )}
           </div>
