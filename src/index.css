@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter/wght.css";
+
+/* Theme tokens: change these once and the whole app updates.
+   Use them in classes like bg-brand, text-brand, bg-sale */
+@theme {
+  --color-brand: #09322c;
+  --color-brand-light: #0e4d44;
+  --color-sale: #dc2626;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  @apply bg-white text-gray-900 antialiased;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  @apply bg-white text-gray-900 antialiased;
+  font-synthesis: none;
+}
+
+/* Hides the scrollbar but keeps scrolling (used by the category row). */
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Small motion for the cart controls: they ease in when they swap, the count bumps when it changes. */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes count-bump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.pop-in {
+  animation: pop-in 0.22s ease-out both;
+}
+.count-bump {
+  display: inline-block;
+  animation: count-bump 0.26s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop-in,
+  .count-bump {
+    animation: none;
+  }
+}
+
+/* The fill inside the active progress bar of the home banner (SLIDE_MS in HeroCarousel.tsx). */
+@keyframes hero-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+.hero-progress {
+  animation: hero-progress 5.5s linear forwards;
+}
