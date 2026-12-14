@@ -89,7 +89,7 @@ export default function Footer() {
             <Logo />
           </Link>
           <p className="mt-3 max-w-sm text-sm text-gray-300">
-            Style. Confidence. You.
+            Your go-to shop for thrift finds, bags, perfumes, jewelry and more.
           </p>
 
           {contactLines.length > 0 && (

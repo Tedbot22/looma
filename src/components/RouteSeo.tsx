@@ -10,12 +10,12 @@ import { absoluteUrl, pageTitle, useSeo, type SeoOptions } from '../lib/seo'
 const PUBLIC_PAGES: Record<string, { title: string; description: string }> = {
   '/': { title: SEO_TITLE, description: SEO_DESCRIPTION },
   '/shop': {
-    title: pageTitle('Shop Clothing & Fashion'),
-    description: `Browse clothing, shoes, bags and more at ${STORE_NAME}. Good style at prices that make sense.`,
+    title: pageTitle('Shop Thrift, Bags, Perfumes & More'),
+    description: `Browse thrift clothing, shoes, bags, perfumes, jewelry and more at ${STORE_NAME}. Great finds at low prices.`,
   },
   '/about': {
     title: pageTitle('About Us'),
-    description: `Learn about ${STORE_NAME}: fashion that fits your style and your budget.`,
+    description: `Learn about ${STORE_NAME}, your go-to online shop for thrift finds, bags, perfumes, jewelry and more.`,
   },
   '/faq': {
     title: pageTitle('Frequently Asked Questions'),
@@ -23,11 +23,11 @@ const PUBLIC_PAGES: Record<string, { title: string; description: string }> = {
   },
   '/contact': {
     title: pageTitle('Contact Us'),
-    description: `Questions about an order or a piece? Get in touch with ${STORE_NAME}.`,
+    description: `Questions about an order or an item? Get in touch with ${STORE_NAME}.`,
   },
   '/reviews': {
     title: pageTitle('Customer Reviews'),
-    description: `See what customers say about ${STORE_NAME}: fit, comfort and delivery.`,
+    description: `See what customers say about ${STORE_NAME}: item quality, value and delivery.`,
   },
   '/privacy': { title: pageTitle('Privacy Policy'), description: `How ${STORE_NAME} protects your data.` },
   '/terms': { title: pageTitle('Terms & Conditions'), description: `The terms for shopping with ${STORE_NAME}.` },
@@ -48,7 +48,7 @@ export default function RouteSeo() {
     ? null
     : page
       ? { ...page, path, noindex: filtered }
-      : { title: pageTitle('Fashion'), path, noindex: true }
+      : { title: pageTitle('Online Thrift Shop'), path, noindex: true }
 
   useSeo(options)
   useSiteSchema()

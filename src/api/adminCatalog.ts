@@ -134,6 +134,23 @@ export interface VariantValues {
   is_active: boolean
 }
 
+// Adds a whole set of options in one go (used by the bulk import).
+export const createVariants = (productId: string, values: VariantValues[]) =>
+  run(supabase.from('product_variants').insert(values.map((v) => ({ ...v, product_id: productId }))))
+
+// Adds a product with all its options. If the options can't be saved, the half-made product is removed again
+// so the store never shows a product with nothing to buy.
+export async function createProductWithVariants(payload: ProductPayload, variants: VariantValues[]): Promise<string> {
+  const id = await createProduct(payload)
+  try {
+    await createVariants(id, variants)
+  } catch (err) {
+    await supabase.rpc('admin_delete_product', { p_product_id: id })
+    throw err
+  }
+  return id
+}
+
 export const updateVariant = (id: string, values: VariantValues) =>
   run(supabase.from('product_variants').update(values).eq('id', id))
 

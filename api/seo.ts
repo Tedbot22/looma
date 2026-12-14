@@ -6,9 +6,9 @@
 
 const STORE_NAME = 'Looma'
 const SHARE_IMAGE = '/og-image.png'
-const DEFAULT_TITLE = 'Looma | Online Fashion Store in Nigeria'
+const DEFAULT_TITLE = 'Looma | Thrift Fashion, Bags, Perfumes & Jewelry in Nigeria'
 const DEFAULT_DESCRIPTION =
-  'Fashion that fits your style and your budget. Shop clothing, shoes, bags and more at Looma.'
+  'Shop quality thrift clothing, bags, perfumes, jewelry and more at Looma. Great finds at low prices, delivered to your door.'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const isUuid = (v: string | null): v is string => !!v && UUID.test(v)

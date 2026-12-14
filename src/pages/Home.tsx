@@ -101,7 +101,7 @@ export default function Home() {
   return (
     <div>
       {/* The page's main heading for search engines. Screen readers get it too. */}
-      <h1 className="sr-only">{STORE_NAME}: fashion and clothing in Nigeria</h1>
+      <h1 className="sr-only">{STORE_NAME}: thrift fashion, bags, perfumes and jewelry in Nigeria</h1>
       {/* Category chips: one compact row above the banner. Swipe sideways; the scrollbar is hidden. */}
       {categoriesLoading ? (
         <CategoryRowSkeleton />
@@ -122,25 +122,30 @@ export default function Home() {
         )
       )}
 
+      {/* One calm line that says what Looma is, right under the category chips. */}
+      <p className="mb-4 text-sm text-gray-600 sm:text-base">
+        Thrift finds, bags, perfumes, jewelry and more. Quality items at low prices, delivered to your door.
+      </p>
+
       {bannersLoading ? <HeroSkeleton /> : banners && banners.length > 0 ? <HeroCarousel banners={banners} /> : null}
 
       {/* Today's deals always sit above Recently viewed and Recommended. */}
       {(pool.isLoading || deals.length > 0) && (
-        <Section title="Today's deals" to="/todays-deals">
+        <Section title="Today's deals" subtitle="Fresh finds and price drops" to="/todays-deals">
           {pool.isLoading ? <RowSkeleton /> : <Products items={deals} />}
         </Section>
       )}
 
       {/* Only when the customer has actually viewed something. */}
       {recent.hasAny && (recent.isLoading || recent.products.length > 0) && (
-        <Section title="Recently viewed" to="/recently-viewed">
+        <Section title="Recently viewed" subtitle="Pick up where you left off" to="/recently-viewed">
           {recent.isLoading ? <RowSkeleton /> : <Products items={recent.products.slice(0, ROW_MAX)} />}
         </Section>
       )}
 
       {/* Hidden when there is nothing to recommend (and while it is still loading, so it never flashes in and out). */}
       {!recommended.isLoading && picks.length > 0 && (
-        <Section title="Recommended for you" to="/recommended">
+        <Section title="Recommended for you" subtitle="Picked for you" to="/recommended">
           <Products items={picks} />
         </Section>
       )}

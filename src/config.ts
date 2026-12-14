@@ -16,9 +16,9 @@ export const REFERRAL_KEY = 'Looma-ref'
 
 // ---- Search engine (SEO) text. Change these to match how you want the store to appear on Google. ----
 // Keep the title under about 60 characters and the description under about 155.
-export const SEO_TITLE = 'Looma | Online Fashion Store in Nigeria'
+export const SEO_TITLE = 'Looma | Thrift Fashion, Bags, Perfumes & Jewelry in Nigeria'
 export const SEO_DESCRIPTION =
-  'Fashion that fits your style and your budget. Shop clothing, shoes, bags and more at Looma.'
+  'Shop quality thrift clothing, bags, perfumes, jewelry and more at Looma. Great finds at low prices, delivered to your door.'
 
 // The store\'s public web address, with no slash at the end (e.g. https://Looma.ng). Set VITE_SITE_URL in Vercel once you
 // have your own domain. Until then the address the visitor is on is used.
