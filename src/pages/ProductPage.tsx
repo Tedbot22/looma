@@ -21,6 +21,7 @@ import ProductReviews from '../components/ProductReviews'
 import { ProductPageSkeleton } from '../components/Skeleton'
 import type { ProductVariant } from '../lib/types'
 import { fetchProduct } from '../api/catalog'
+import ErrorState from '../components/ErrorState'
 import { queryKeys } from '../api/queryKeys'
 
 function variantLabel(v: ProductVariant): string {
@@ -38,7 +39,9 @@ export default function ProductPage() {
   const {
     data: product,
     isLoading,
+    isFetching,
     error,
+    refetch,
   } = useQuery({
     queryKey: queryKeys.product.detail(productId),
     queryFn: () => fetchProduct(productId!),
@@ -96,7 +99,7 @@ export default function ProductPage() {
   )
 
   if (isLoading) return <ProductPageSkeleton />
-  if (error) return <p className="py-20 text-center text-red-600">Couldn't load this item.</p>
+  if (error) return <ErrorState error={error} onRetry={() => refetch()} retrying={isFetching} title="Couldn't load this item" />
   if (!product) {
     return (
       <div className="py-20 text-center">

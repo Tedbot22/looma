@@ -11,6 +11,7 @@ import ProductCard from '../components/ProductCard'
 import { PRODUCT_GRID } from '../lib/layout'
 import { ChipsSkeleton, ProductGridSkeleton } from '../components/Skeleton'
 import { fetchCategories } from '../api/catalog'
+import ErrorState from '../components/ErrorState'
 import { queryKeys } from '../api/queryKeys'
 
 const chipClass = ({ isActive }: { isActive: boolean }) =>
@@ -324,7 +325,14 @@ export default function Shop() {
       )}
 
       {isLoading && <ProductGridSkeleton />}
-      {error && <p className="text-red-600">Couldn't load products: {(error as Error).message}</p>}
+      {error && !products?.length && (
+        <ErrorState
+          error={error}
+          title="Couldn't load products"
+          retrying={searching ? candidates.isFetching : browse.isFetching}
+          onRetry={() => void (searching ? candidates.refetch() : browse.refetch())}
+        />
+      )}
 
       {products && products.length === 0 && (
         <div className="py-16 text-center">

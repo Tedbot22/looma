@@ -1,62 +1,76 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
+import { lazyPage } from './lib/lazyPage'
+import { useAfterDelay } from './hooks/useAfterDelay'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import Home from './pages/Home'
-const Shop = lazy(() => import('./pages/Shop'))
-const ProductPage = lazy(() => import('./pages/ProductPage'))
-const Cart = lazy(() => import('./pages/Cart'))
-const Wishlist = lazy(() => import('./pages/Wishlist'))
-const AccountLayout = lazy(() => import('./pages/account/AccountLayout'))
-const AccountHome = lazy(() => import('./pages/account/AccountHome'))
-const AccountOrders = lazy(() => import('./pages/account/AccountOrders'))
-const Vouchers = lazy(() => import('./pages/account/Vouchers'))
-const RecentlyViewed = lazy(() => import('./pages/account/RecentlyViewed'))
-const EditProfile = lazy(() => import('./pages/account/EditProfile'))
-const Invite = lazy(() => import('./pages/account/Invite'))
-const Auth = lazy(() => import('./pages/Auth'))
-const AuthCallback = lazy(() => import('./pages/AuthCallback'))
-const CompleteProfile = lazy(() => import('./pages/CompleteProfile'))
-const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
-const ResetPassword = lazy(() => import('./pages/ResetPassword'))
-const Checkout = lazy(() => import('./pages/Checkout'))
-const OrderConfirmation = lazy(() => import('./pages/OrderConfirmation'))
-const ContentPage = lazy(() => import('./pages/ContentPage'))
-const Contact = lazy(() => import('./pages/Contact'))
-const TodaysDeals = lazy(() => import('./pages/TodaysDeals'))
-const Recommended = lazy(() => import('./pages/Recommended'))
-const Reviews = lazy(() => import('./pages/Reviews'))
-const SubmitReview = lazy(() => import('./pages/SubmitReview'))
+const Shop = lazyPage(() => import('./pages/Shop'))
+const ProductPage = lazyPage(() => import('./pages/ProductPage'))
+const Cart = lazyPage(() => import('./pages/Cart'))
+const Wishlist = lazyPage(() => import('./pages/Wishlist'))
+const AccountLayout = lazyPage(() => import('./pages/account/AccountLayout'))
+const AccountHome = lazyPage(() => import('./pages/account/AccountHome'))
+const AccountOrders = lazyPage(() => import('./pages/account/AccountOrders'))
+const Vouchers = lazyPage(() => import('./pages/account/Vouchers'))
+const RecentlyViewed = lazyPage(() => import('./pages/account/RecentlyViewed'))
+const EditProfile = lazyPage(() => import('./pages/account/EditProfile'))
+const Invite = lazyPage(() => import('./pages/account/Invite'))
+const Auth = lazyPage(() => import('./pages/Auth'))
+const AuthCallback = lazyPage(() => import('./pages/AuthCallback'))
+const CompleteProfile = lazyPage(() => import('./pages/CompleteProfile'))
+const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazyPage(() => import('./pages/ResetPassword'))
+const Checkout = lazyPage(() => import('./pages/Checkout'))
+const OrderConfirmation = lazyPage(() => import('./pages/OrderConfirmation'))
+const ContentPage = lazyPage(() => import('./pages/ContentPage'))
+const Contact = lazyPage(() => import('./pages/Contact'))
+const TodaysDeals = lazyPage(() => import('./pages/TodaysDeals'))
+const Recommended = lazyPage(() => import('./pages/Recommended'))
+const Reviews = lazyPage(() => import('./pages/Reviews'))
+const SubmitReview = lazyPage(() => import('./pages/SubmitReview'))
 import RequireAuth from './components/RequireAuth'
 import RequireAdmin from './components/RequireAdmin'
-const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
-const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
-const AdminCustomers = lazy(() => import('./pages/admin/AdminCustomers'))
-const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'))
-const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'))
-const AdminCategories = lazy(() => import('./pages/admin/AdminCategories'))
-const AdminProductEdit = lazy(() => import('./pages/admin/AdminProductEdit'))
-const ProductForm = lazy(() => import('./pages/admin/ProductForm'))
-const AdminProductImport = lazy(() => import('./pages/admin/AdminProductImport'))
-const AdminCoupons = lazy(() => import('./pages/admin/AdminCoupons'))
-const AdminDelivery = lazy(() => import('./pages/admin/AdminDelivery'))
-const AdminBanners = lazy(() => import('./pages/admin/AdminBanners'))
-const AdminStore = lazy(() => import('./pages/admin/AdminStore'))
-const AdminReviews = lazy(() => import('./pages/admin/AdminReviews'))
-const AdminPaymentIssues = lazy(() => import('./pages/admin/AdminPaymentIssues'))
-const AdminSupport = lazy(() => import('./pages/admin/AdminSupport'))
-const AdminNotifications = lazy(() => import('./pages/admin/AdminNotifications'))
-const AdminJobs = lazy(() => import('./pages/admin/AdminJobs'))
-const ComingSoon = lazy(() => import('./pages/ComingSoon'))
-const RiderDelivery = lazy(() => import('./pages/RiderDelivery'))
+const AdminLayout = lazyPage(() => import('./pages/admin/AdminLayout'))
+const AdminDashboard = lazyPage(() => import('./pages/admin/AdminDashboard'))
+const AdminCustomers = lazyPage(() => import('./pages/admin/AdminCustomers'))
+const AdminOrders = lazyPage(() => import('./pages/admin/AdminOrders'))
+const AdminProducts = lazyPage(() => import('./pages/admin/AdminProducts'))
+const AdminCategories = lazyPage(() => import('./pages/admin/AdminCategories'))
+const AdminProductEdit = lazyPage(() => import('./pages/admin/AdminProductEdit'))
+const ProductForm = lazyPage(() => import('./pages/admin/ProductForm'))
+const AdminProductImport = lazyPage(() => import('./pages/admin/AdminProductImport'))
+const AdminCoupons = lazyPage(() => import('./pages/admin/AdminCoupons'))
+const AdminDelivery = lazyPage(() => import('./pages/admin/AdminDelivery'))
+const AdminBanners = lazyPage(() => import('./pages/admin/AdminBanners'))
+const AdminStore = lazyPage(() => import('./pages/admin/AdminStore'))
+const AdminReviews = lazyPage(() => import('./pages/admin/AdminReviews'))
+const AdminPaymentIssues = lazyPage(() => import('./pages/admin/AdminPaymentIssues'))
+const AdminSupport = lazyPage(() => import('./pages/admin/AdminSupport'))
+const AdminNotifications = lazyPage(() => import('./pages/admin/AdminNotifications'))
+const AdminJobs = lazyPage(() => import('./pages/admin/AdminJobs'))
+const ComingSoon = lazyPage(() => import('./pages/ComingSoon'))
+const RiderDelivery = lazyPage(() => import('./pages/RiderDelivery'))
 import ScrollToTop from './components/ScrollToTop'
 import ErrorBoundary from './components/ErrorBoundary'
 import RouteSeo from './components/RouteSeo'
 
 function PageFallback() {
+  const slow = useAfterDelay(8_000)
+  const stuck = useAfterDelay(25_000)
   return (
-    <div role="status" aria-busy="true" className="flex min-h-[40vh] items-center justify-center">
+    <div role="status" aria-busy="true" className="flex min-h-[40vh] flex-col items-center justify-center gap-3 px-6 text-center">
       <span className="sr-only">Loading…</span>
       <div className="h-8 w-8 animate-spin rounded-full border-2 border-gray-200 border-t-brand" />
+      {slow && <p className="text-sm text-gray-500">Taking longer than usual. Your connection may be slow.</p>}
+      {stuck && (
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="rounded-full border border-gray-200 px-5 py-2 text-sm font-medium text-gray-700"
+        >
+          Reload page
+        </button>
+      )}
     </div>
   )
 }

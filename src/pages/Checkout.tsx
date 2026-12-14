@@ -1,23 +1,27 @@
 import { useState, type FormEvent } from 'react'
-import { CheckoutSkeleton } from '../components/Skeleton'
+import { CheckoutSkeleton } from '.././components/Skeleton'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Home } from 'lucide-react'
+import { Home, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { formatNaira } from '../lib/format'
-import { requestQuote } from '../api/delivery'
-import { classifyPlaceOrderError, placeOrder } from '../api/orders'
-import { startPayment } from '../api/payments'
-import { queryKeys } from '../api/queryKeys'
-import { formatKm, type Quote } from '../lib/delivery'
-import { couponDiscount, couponStatus, describeCoupon } from '../lib/coupons'
-import { useCart } from '../context/CartContext'
-import { useCartLines } from '../hooks/useCartLines'
-import { useProfile } from '../hooks/useProfile'
-import { useAddressActions, useAddresses, type AddressValues } from '../hooks/useAddresses'
-import { useDeliveryZones } from '../hooks/useDeliveryZones'
-import { useCoupons } from '../hooks/useCoupons'
-import HomeDeliveryDialog from '../components/HomeDeliveryDialog'
+import { formatNaira } from '.././lib/format'
+import { requestQuote } from '.././api/delivery'
+import { classifyPlaceOrderError, findNewOrder, placeOrder, snapshotOrderIds } from '.././api/orders'
+import { isConnectionFailure } from '.././lib/network'
+import { useAfterDelay } from '.././hooks/useAfterDelay'
+import { useAuth } from '.././context/AuthContext'
+import { useDialog } from '.././context/DialogContext'
+import { startPayment } from '.././api/payments'
+import { queryKeys } from '.././api/queryKeys'
+import { formatKm, type Quote } from '.././lib/delivery'
+import { couponDiscount, couponStatus, describeCoupon } from '.././lib/coupons'
+import { useCart } from '.././context/CartContext'
+import { useCartLines } from '.././hooks/useCartLines'
+import { useProfile } from '.././hooks/useProfile'
+import { useAddressActions, useAddresses, type AddressValues } from '.././hooks/useAddresses'
+import { useDeliveryZones } from '.././hooks/useDeliveryZones'
+import { useCoupons } from '.././hooks/useCoupons'
+import HomeDeliveryDialog from '.././components/HomeDeliveryDialog'
 
 const inputClass =
   'w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-brand'
@@ -25,6 +29,8 @@ const inputClass =
 export default function Checkout() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { user } = useAuth()
+  const dialog = useDialog()
   const { removeItems, loading } = useCart()
   const { lines, orderable, total, refetch } = useCartLines()
   const { data: profile } = useProfile()
@@ -45,6 +51,8 @@ export default function Checkout() {
   const [codeInput, setCodeInput] = useState('')
   const [codeMessage, setCodeMessage] = useState<{ type: 'ok' | 'error'; text: string } | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // True while we check whether an order went through after the connection dropped.
+  const [checkingOrder, setCheckingOrder] = useState(false)
   // True while we hand the customer over to Paystack. Placing the order reserves stock, which makes the
   // cart look empty for a moment, so we show a "redirecting" screen instead of the empty-cart message.
   const [redirecting, setRedirecting] = useState(false)
@@ -115,14 +123,7 @@ export default function Checkout() {
     return <CheckoutSkeleton />
   }
 
-  if (redirecting) {
-    return (
-      <div className="py-20 text-center text-gray-500">
-        <p>Redirecting you to Paystack…</p>
-        <p className="mt-1 text-xs text-gray-400">Please don't close this page.</p>
-      </div>
-    )
-  }
+  if (redirecting) return <RedirectingScreen />
 
   if (orderable.length === 0) {
     return (
@@ -217,7 +218,10 @@ export default function Checkout() {
     // Only available items are sent, at the quantity we can actually fulfil.
     // We send the delivery option and, for home delivery, the id of the server's price quote.
     // The fee itself and the address come from that saved quote, never from the browser.
-    let orderId: string
+    // Quick snapshot of the customer's orders, so that if the connection drops while placing the order we can
+    // tell whether it was saved (and not order twice). Not awaited: it must never slow the order down.
+    const ordersBefore = user ? snapshotOrderIds(user.id) : Promise.resolve(null)
+    let orderId: string | null = null
     try {
       orderId = await placeOrder({
         items: orderable.map((l) => ({ variantId: l.variantId, quantity: l.effectiveQty })),
@@ -228,6 +232,27 @@ export default function Checkout() {
         quoteId,
       })
     } catch (err) {
+      if (isConnectionFailure(err)) {
+        // We don't know if the order was saved. Look before letting anyone try again.
+        const before = await ordersBefore
+        setCheckingOrder(true)
+        const found = user && before ? await findNewOrder(user.id, before) : null
+        setCheckingOrder(false)
+        if (!found) {
+          setSubmitting(false)
+          const check = await dialog.confirm({
+            title: "We couldn't confirm your order",
+            message:
+              "Your connection dropped while we were placing it, so we're not sure it went through. To avoid ordering twice, check My orders before you try again.",
+            confirmLabel: 'Check my orders',
+            cancelLabel: 'Stay here',
+          })
+          if (check) navigate('/account/orders')
+          return
+        }
+        orderId = found.id
+        queryClient.invalidateQueries({ queryKey: queryKeys.orders.mine(user?.id) })
+      } else {
       // The database rolled the WHOLE order back, so nothing was charged.
       switch (classifyPlaceOrderError(err)) {
         case 'out_of_stock':
@@ -256,6 +281,7 @@ export default function Checkout() {
       }
       setSubmitting(false)
       return
+      }
     }
 
     // Online payment: get the Paystack page ready BEFORE touching the cart.
@@ -290,6 +316,7 @@ export default function Checkout() {
 
   return (
     <div className="mx-auto grid max-w-4xl gap-8 md:grid-cols-5">
+      {submitting && <PlacingOrderOverlay checking={checkingOrder} />}
       <form onSubmit={handleSubmit} className="space-y-6 md:col-span-3">
         <h1 className="text-2xl font-bold">Checkout</h1>
 
@@ -567,6 +594,38 @@ export default function Checkout() {
       {dialogOpen && homeOptions[0] && (
         <HomeDeliveryDialog zone={homeOptions[0]} onSave={saveHomeAddress} onCancel={() => setDialogOpen(false)} />
       )}
+    </div>
+  )
+}
+
+// Covers the page while the order is being placed: it stops a second tap (which could create a second order)
+// and, on a slow connection, says what is happening instead of leaving a button that looks stuck.
+function PlacingOrderOverlay({ checking }: { checking: boolean }) {
+  const slow = useAfterDelay(6_000)
+  return (
+    <div role="status" aria-live="polite" className="fixed inset-0 z-[60] flex items-center justify-center bg-white/85 p-6 backdrop-blur-sm">
+      <div className="max-w-xs text-center">
+        <Loader2 size={32} className="mx-auto animate-spin text-brand" />
+        <p className="mt-4 font-semibold text-gray-900">
+          {checking ? 'Checking if your order went through…' : 'Placing your order…'}
+        </p>
+        <p className="mt-1 text-sm text-gray-500">Please don't close this page or tap again.</p>
+        {slow && !checking && (
+          <p className="mt-3 text-sm text-amber-700">Your connection is slow. This can take up to a minute.</p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function RedirectingScreen() {
+  const slow = useAfterDelay(6_000)
+  return (
+    <div role="status" className="py-20 text-center text-gray-500">
+      <Loader2 size={28} className="mx-auto mb-3 animate-spin text-brand" />
+      <p>Redirecting you to Paystack…</p>
+      <p className="mt-1 text-xs text-gray-400">Please don't close this page.</p>
+      {slow && <p className="mt-3 text-sm">Taking longer than usual. Your connection may be slow. Please keep this page open.</p>}
     </div>
   )
 }

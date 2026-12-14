@@ -2,7 +2,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as supabaseModule from '../lib/supabase'
 import type { FakeSupabase } from '../test/fakeSupabase'
-import { callFunction, callFunctionWithDetails } from './functions'
+import { callFunction, callFunctionWithDetails } from '../api/functions'
 
 vi.mock('../lib/supabase', async () => {
   const { fakeSupabase } = await import('../test/fakeSupabase')
@@ -47,8 +47,13 @@ describe('callFunctionWithDetails (owner tools)', () => {
   })
 
   it('passes other failures through unchanged', async () => {
-    const offline = new Error('Failed to send a request')
-    fake.onInvoke(async () => ({ data: null, error: offline }))
-    await expect(callFunctionWithDetails('notify-order', {})).rejects.toBe(offline)
+    const odd = new Error('Something unexpected')
+    fake.onInvoke(async () => ({ data: null, error: odd }))
+    await expect(callFunctionWithDetails('notify-order', {})).rejects.toBe(odd)
+  })
+
+  it('turns "no connection" into a friendly message', async () => {
+    fake.onInvoke(async () => ({ data: null, error: new Error('Failed to send a request') }))
+    await expect(callFunctionWithDetails('notify-order', {})).rejects.toMatchObject({ name: 'ConnectionError' })
   })
 })

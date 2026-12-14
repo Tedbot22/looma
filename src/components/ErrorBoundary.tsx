@@ -2,6 +2,8 @@ import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { captureError } from '../lib/errorReporting'
 import { isStaleVersionError, reloadOnce } from '../lib/staleVersion'
 
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
+
 interface Props {
   children: ReactNode
   // 'page' sits inside the store layout (the header and footer stay on screen). 'app' fills the screen.
@@ -31,7 +33,21 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     captureError(error, { componentStack: info.componentStack, variant: this.props.variant ?? 'page' })
-    if (isStaleVersionError(error)) reloadOnce(this.props.onReload ?? (() => window.location.reload()))
+    // Offline, a reload would only show the browser's "no internet" page, so we wait for the connection instead.
+    if (isStaleVersionError(error) && !isOffline()) reloadOnce(this.props.onReload ?? (() => window.location.reload()))
+  }
+
+  // A page that couldn't download because the phone was offline loads as soon as the connection is back.
+  componentDidMount() {
+    window.addEventListener('online', this.onBackOnline)
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('online', this.onBackOnline)
+  }
+
+  private onBackOnline = () => {
+    if (this.state.error && isStaleVersionError(this.state.error)) this.reload()
   }
 
   private reload = () => (this.props.onReload ?? (() => window.location.reload()))()
@@ -41,15 +57,18 @@ export default class ErrorBoundary extends Component<Props, State> {
     if (!error) return this.props.children
 
     const stale = isStaleVersionError(error)
+    const offline = stale && isOffline()
     const size = this.props.variant === 'app' ? 'min-h-screen' : 'min-h-[40vh]'
 
     return (
       <div role="alert" className={`${size} flex flex-col items-center justify-center px-6 py-16 text-center`}>
         <h1 className="text-xl font-semibold text-gray-900">
-          {stale ? 'Looma has just been updated' : 'Something went wrong'}
+          {offline ? "You're offline" : stale ? 'Looma has just been updated' : 'Something went wrong'}
         </h1>
         <p className="mt-2 max-w-md text-sm text-gray-600">
-          {stale
+          {offline
+            ? "This page couldn't load without a connection. It will open as soon as you're back online."
+            : stale
             ? 'Please reload the page to get the latest version.'
             : "We've noted the problem. You can try again, or head back to the shop."}
         </p>

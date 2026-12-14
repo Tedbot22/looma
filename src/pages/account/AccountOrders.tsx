@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ListSkeleton } from '../../components/Skeleton'
+import ErrorState from '../../components/ErrorState'
 import { useQuery } from '@tanstack/react-query'
 import { fetchMyOrders } from '../../api/orders'
 import { queryKeys } from '../../api/queryKeys'
@@ -93,7 +94,7 @@ export default function AccountOrders() {
     tabRefs.current[page]?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
   }, [page])
 
-  const { data: orders, isLoading, error } = useQuery({
+  const { data: orders, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: queryKeys.orders.mine(user?.id),
     queryFn: () => fetchMyOrders(user!.id),
     enabled: !!user,
@@ -115,7 +116,9 @@ export default function AccountOrders() {
       <h1 className="mb-4 text-2xl font-bold">Orders</h1>
 
       {isLoading && <ListSkeleton rows={4} />}
-      {error && <p className="text-red-600">Couldn't load your orders.</p>}
+      {error && !orders && (
+        <ErrorState error={error} title="Couldn't load your orders" retrying={isFetching} onRetry={() => void refetch()} />
+      )}
 
       {orders && orders.length === 0 && (
         <div className="py-16 text-center">

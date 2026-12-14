@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { FULL_BLEED } from '../lib/layout'
+import { useAfterDelay } from '../hooks/useAfterDelay'
 
 // Skeleton screens: grey placeholder shapes that mimic the real page while data loads.
 // They keep the layout steady (nothing jumps when the content arrives) and feel faster than a "Loading…" message.
@@ -9,11 +10,28 @@ export function Skeleton({ className = '' }: { className?: string }) {
 }
 
 // Tells screen readers the area is loading, while the grey shapes themselves stay silent.
-function Busy({ label = 'Loading', className = '', children }: { label?: string; className?: string; children: ReactNode }) {
+// If the wait goes past a few seconds it also says so, so a slow connection doesn't look like a frozen page.
+function Busy({
+  label = 'Loading',
+  className = '',
+  hint = true,
+  children,
+}: {
+  label?: string
+  className?: string
+  hint?: boolean
+  children: ReactNode
+}) {
+  const slow = useAfterDelay(8_000)
   return (
     <div role="status" aria-busy="true" className={className}>
       <span className="sr-only">{label}…</span>
       {children}
+      {hint && slow && (
+        <p className="col-span-full mt-4 w-full basis-full text-center text-sm text-gray-500">
+          Taking longer than usual. Your connection may be slow.
+        </p>
+      )}
     </div>
   )
 }
@@ -42,7 +60,7 @@ export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
 // Rounded pills, like the category chips.
 export function ChipsSkeleton({ count = 5 }: { count?: number }) {
   return (
-    <Busy label="Loading categories" className="flex gap-2">
+    <Busy label="Loading categories" hint={false} className="flex gap-2">
       {Array.from({ length: count }, (_, i) => (
         <Skeleton key={i} className="h-9 w-24 rounded-full" />
       ))}
@@ -55,6 +73,7 @@ export function CategoryRowSkeleton({ count = 6 }: { count?: number }) {
   return (
     <Busy
       label="Loading categories"
+      hint={false}
       className={`no-scrollbar -mt-2 mb-4 flex gap-2 overflow-x-auto px-4 sm:px-6 lg:px-10 ${FULL_BLEED}`}
     >
       {Array.from({ length: count }, (_, i) => (

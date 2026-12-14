@@ -33,10 +33,15 @@ describe('callFunction', () => {
     await expect(callFunction('paystack-init', {})).rejects.toThrow('Payment service error (502).')
   })
 
-  it('passes other failures (such as no connection) through unchanged', async () => {
-    const offline = new Error('Failed to send a request')
-    fake.onInvoke(async () => ({ data: null, error: offline }))
-    await expect(callFunction('paystack-init', {})).rejects.toBe(offline)
+  it('turns "no connection" into a customer-friendly message', async () => {
+    fake.onInvoke(async () => ({ data: null, error: new Error('Failed to send a request') }))
+    await expect(callFunction('paystack-init', {})).rejects.toMatchObject({ name: 'ConnectionError', kind: expect.stringMatching(/network|offline/) })
+  })
+
+  it('passes other failures through unchanged', async () => {
+    const odd = new Error('Something unexpected')
+    fake.onInvoke(async () => ({ data: null, error: odd }))
+    await expect(callFunction('paystack-init', {})).rejects.toBe(odd)
   })
 })
 

@@ -22,5 +22,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src", "../pages/OrderConfirmation.tsx", "../pages/Checkout.tsx", "../pages/ProductPage.tsx", "src/pages/Shop.tsx", "src/lib/supabase.ts"]
 }

@@ -3,6 +3,7 @@
 import { supabase } from '../lib/supabase'
 import type { Order, OrderEvent, OrderWithItems } from '../lib/types'
 import { errorMessage, unwrap } from './db'
+import { whenOnline } from '../lib/network'
 
 /* ------------------------------ placing an order ------------------------------ */
 
@@ -44,6 +45,35 @@ export function classifyPlaceOrderError(err: unknown): PlaceOrderProblem {
   if (message.includes('QUOTE_')) return 'quote'
   if (message.includes('INVALID_ZONE')) return 'zone'
   return 'other'
+}
+
+/* ------------------------------ did my order go through? ------------------------------ */
+
+// Placing an order can fail on the way BACK (the order was saved but the answer never arrived). Trying
+// again would then create a second order, so checkout takes a quick snapshot of the customer's order ids
+// before placing, and afterwards can tell whether a new one appeared.
+export async function snapshotOrderIds(userId: string): Promise<Set<string> | null> {
+  try {
+    return new Set((await fetchMyOrders(userId)).map((o) => o.id))
+  } catch {
+    return null // no baseline: checkout will ask the customer to check their orders instead of guessing
+  }
+}
+
+// Looks for an order that was not in the snapshot (a few tries, waiting for the connection). Null = not found.
+export async function findNewOrder(userId: string, before: Set<string>, attempts = 3): Promise<MyOrder | null> {
+  for (let i = 0; i < attempts; i++) {
+    try {
+      await whenOnline(10_000)
+      const fresh = (await fetchMyOrders(userId)).find(
+        (o) => !before.has(o.id) && (o.status === 'pending_payment' || o.status === 'placed')
+      )
+      return fresh ?? null // the list was read fine and holds nothing new: it did not go through
+    } catch {
+      if (i < attempts - 1) await new Promise((resolve) => setTimeout(resolve, 2_500))
+    }
+  }
+  return null
 }
 
 /* ------------------------------ reading orders ------------------------------ */

@@ -35,7 +35,19 @@
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <!-- Shown until the app has downloaded (React replaces it). On a slow connection the page is never blank. -->
+    <div id="boot" style="display:flex;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;color:#6b7280;text-align:center;padding:24px">
+      <div style="width:32px;height:32px;border:3px solid #e5e7eb;border-top-color:#111;border-radius:50%;animation:boot-spin .8s linear infinite"></div>
+      <p id="boot-msg" style="margin:0;font-size:14px;display:none">Still loading. Your connection may be slow.</p>
+      <button id="boot-reload" type="button" onclick="location.reload()" style="display:none;border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:8px 20px;font-size:14px;cursor:pointer">Reload page</button>
+    </div>
+    <style>@keyframes boot-spin{to{transform:rotate(360deg)}}</style>
+    <script>
+      setTimeout(function () { var m = document.getElementById('boot-msg'); if (m) m.style.display = 'block' }, 8000)
+      setTimeout(function () { var b = document.getElementById('boot-reload'); if (b) b.style.display = 'inline-block' }, 20000)
+    </script>
+  </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

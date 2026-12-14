@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { OrderSkeleton } from '../components/Skeleton'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, Clock, MessageCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock, Loader2, MessageCircle, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useDialog } from '../context/DialogContext'
 import { supabase } from '../lib/supabase'
@@ -10,7 +10,10 @@ import { formatNaira } from '../lib/format'
 import { whatsappLink } from '../lib/whatsapp'
 import { useCart } from '../context/CartContext'
 import { fetchOrder, fetchOrderEvents } from '../api/orders'
-import { cancelOrder, startPayment, verifyPayment } from '../api/payments'
+import { cancelOrder, startPayment, verifyPaymentWithRetry } from '../api/payments'
+import { errorMessage } from '../api/db'
+import { isConnectionFailure } from '../lib/network'
+import ErrorState from '../components/ErrorState'
 import { queryKeys } from '../api/queryKeys'
 import OrderTimeline from '../components/OrderTimeline'
 import DeliveryQr from '../components/DeliveryQr'
@@ -39,7 +42,8 @@ export default function OrderConfirmation() {
   // True only when the customer arrived from Paystack in this visit (the address had ?reference=...).
   const cameFromPaystack = useRef(false)
   // Stays on screen (a toast disappears in seconds) when we could not confirm a payment.
-  const [paymentProblem, setPaymentProblem] = useState<{ reference: string; message: string } | null>(null)
+  const [paymentProblem, setPaymentProblem] = useState<{ reference: string; message: string; retryable?: boolean } | null>(null)
+  const [confirming, setConfirming] = useState(false)
 
   const justOrdered = (location.state as { justOrdered?: boolean } | null)?.justOrdered === true
   // Paystack sends the customer back with ?reference=... (and ?trxref=...).
@@ -49,7 +53,9 @@ export default function OrderConfirmation() {
   const {
     data: order,
     isLoading,
+    isFetching,
     error,
+    refetch,
   } = useQuery({
     queryKey: queryKeys.orders.detail(orderId),
     queryFn: () => fetchOrder(orderId!), // the database only lets you read your own orders
@@ -83,15 +89,16 @@ export default function OrderConfirmation() {
     }
   }, [orderId, queryClient])
 
-  // Just came back from Paystack? Ask the server to confirm the payment right away.
-  useEffect(() => {
-    if (!orderId || !reference || verifying.current) return
-    verifying.current = true
-
-    const showProblem = (message: string) => setPaymentProblem({ reference, message })
-
-    verifyPayment(orderId, reference)
-      .then((result) => {
+  // Asks the server to confirm a payment, retrying on a weak connection. Safe to run again: if the first
+  // attempt went through, the server just says "already paid".
+  const confirmPayment = useCallback(
+    async (ref: string) => {
+      if (!orderId) return
+      setConfirming(true)
+      setPaymentProblem(null)
+      const showProblem = (message: string, retryable = false) => setPaymentProblem({ reference: ref, message, retryable })
+      try {
+        const result = await verifyPaymentWithRetry(orderId, ref)
         if (result.status === 'paid' || result.status === 'already_paid') {
           setPaymentProblem(null)
           toast.success('Payment received.')
@@ -108,14 +115,31 @@ export default function OrderConfirmation() {
         } else {
           showProblem(result.message ?? 'We could not confirm your payment yet. If you were charged, send us the reference below.')
         }
-      })
-      .catch((err) => showProblem((err as Error).message))
-      .finally(() => {
+      } catch (err) {
+        if (isConnectionFailure(err)) {
+          showProblem(
+            "We couldn't check your payment because of a connection problem. If you were charged, don't pay again: tap Check again when your connection is better.",
+            true
+          )
+        } else {
+          showProblem(errorMessage(err))
+        }
+      } finally {
+        setConfirming(false)
         queryClient.invalidateQueries({ queryKey: queryKeys.orders.detail(orderId) })
         queryClient.invalidateQueries({ queryKey: queryKeys.orders.events(orderId) })
         setParams({}, { replace: true }) // tidy the address bar
-      })
-  }, [orderId, reference, queryClient, setParams])
+      }
+    },
+    [orderId, queryClient, setParams]
+  )
+
+  // Just came back from Paystack? Ask the server to confirm the payment right away.
+  useEffect(() => {
+    if (!orderId || !reference || verifying.current) return
+    verifying.current = true
+    void confirmPayment(reference)
+  }, [orderId, reference, confirmPayment])
 
   // The cart is only emptied once Paystack payment is confirmed. (Checkout leaves online orders'
   // items in the cart so nothing is lost if the payment page fails or is abandoned.)
@@ -167,6 +191,9 @@ export default function OrderConfirmation() {
   }
 
   if (isLoading) return <OrderSkeleton />
+  if (error && isConnectionFailure(error)) {
+    return <ErrorState error={error} onRetry={() => refetch()} retrying={isFetching} title="Couldn't load your order" />
+  }
   if (error || !order) {
     return (
       <div className="py-20 text-center">
@@ -231,15 +258,34 @@ export default function OrderConfirmation() {
         </div>
       )}
 
+      {confirming && (
+        <div role="status" className="mt-6 flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+          <Loader2 size={18} className="shrink-0 animate-spin" />
+          <p>Confirming your payment… this can take a moment on a slow connection. Please don't close this page.</p>
+        </div>
+      )}
+
       {paymentProblem && (
         <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4">
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 shrink-0 text-red-600" size={20} />
             <div className="min-w-0 text-sm text-red-900">
-              <p className="font-semibold">There was a problem with your payment</p>
+              <p className="font-semibold">
+                {paymentProblem.retryable ? "We couldn't confirm your payment yet" : 'There was a problem with your payment'}
+              </p>
               <p className="mt-1">{paymentProblem.message}</p>
               <p className="mt-3 text-xs text-red-700">Payment reference (keep this):</p>
               <p className="break-all rounded bg-white px-2 py-1 font-mono text-xs text-gray-700">{paymentProblem.reference}</p>
+              {paymentProblem.retryable && (
+                <button
+                  type="button"
+                  onClick={() => void confirmPayment(paymentProblem.reference)}
+                  disabled={confirming}
+                  className="mt-3 mr-2 inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 font-medium text-white hover:bg-brand-light disabled:opacity-60"
+                >
+                  {confirming ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Check again
+                </button>
+              )}
               <a
                 href={whatsappLink(
                   `Hi! I had a problem paying for order #${order.order_number} (ID: ${order.id}). Payment reference: ${paymentProblem.reference}`

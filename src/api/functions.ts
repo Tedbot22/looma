@@ -1,8 +1,15 @@
+// "Could not send the request" and "timed out" become a ConnectionError with a customer-friendly message.
+function connectionAware(error: Error): Error {
+  const kind = classifyFailure(error)
+  return kind === 'other' ? error : new ConnectionError(kind)
+}
+
 // Calls one of our server functions (payments, delivery prices, notifications) and turns a failure into a
 // readable message instead of a vague "non-2xx status code".
 
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { ConnectionError, classifyFailure } from '../lib/network'
 
 // `unavailable` words the message shown when the server gave no explanation of its own.
 export async function callFunction<T>(
@@ -16,7 +23,7 @@ export async function callFunction<T>(
       const payload = await error.context.json().catch(() => null)
       throw new Error(payload?.error ?? unavailable(error.context.status))
     }
-    throw error
+    throw connectionAware(error)
   }
   return data as T
 }
@@ -30,7 +37,7 @@ export async function callFunctionWithDetails<T>(name: string, body: object): Pr
       const text = await error.context.text().catch(() => '')
       throw new Error(`${error.context.status}: ${text || 'no details'}`)
     }
-    throw error
+    throw connectionAware(error)
   }
   return data as T
 }
