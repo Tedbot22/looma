@@ -60,19 +60,49 @@ describe('parseProductSheet', () => {
     expect(r.drafts).toHaveLength(2)
     const dress = r.drafts[0]
     expect(dress.variants).toEqual([
-      { color: 'Blue', size: 'S', stock: 2 },
-      { color: 'Blue', size: 'M', stock: 3 },
-      { color: 'Red', size: 'M', stock: 1 },
+      { color: 'Blue', size: 'S', stock: 2, imageRef: 'a.jpg' },
+      { color: 'Blue', size: 'M', stock: 3, imageRef: 'a.jpg' },
+      { color: 'Red', size: 'M', stock: 1, imageRef: 'c.jpg' },
     ])
     expect(dress.imageRefs).toEqual(['a.jpg', 'b.jpg', 'c.jpg'])
     expect(dress.price).toBe('₦12,500')
-    expect(r.drafts[1].variants).toEqual([{ color: null, size: null, stock: 4 }])
+    expect(r.drafts[1].variants).toEqual([{ color: null, size: null, stock: 4, imageRef: null }])
     expect(r.unknownColumns).toEqual(['Colour Code'])
   })
 
   it('fails clearly when required columns are missing', () => {
     expect(parseProductSheet('name,price\nx,1').fatal).toMatch(/category/)
     expect(parseProductSheet('').fatal).toBeTruthy()
+  })
+})
+
+describe('colour photos', () => {
+  const read = (rows: string[]) => parseProductSheet(['name,category,price,images,color,sizes', ...rows].join('\n')).drafts[0]
+
+  it('uses the first photo on a colour\'s row, shared by all its sizes', () => {
+    const d = read(['Dress,Dresses,5000,white-1.jpg|white-2.jpg,White,S|M', 'Dress,Dresses,,black.jpg,Black,S'])
+    expect(d.variants.map((v) => [v.color, v.size, v.imageRef])).toEqual([
+      ['White', 'S', 'white-1.jpg'],
+      ['White', 'M', 'white-1.jpg'],
+      ['Black', 'S', 'black.jpg'],
+    ])
+  })
+
+  it('lets a later row of the same colour share the photo given earlier or later', () => {
+    const d = read(['Dress,Dresses,5000,,Green,S', 'Dress,Dresses,,green.jpg,Green,M'])
+    expect(d.variants.map((v) => v.imageRef)).toEqual(['green.jpg', 'green.jpg'])
+  })
+
+  it('gives no photo to a product without colours', () => {
+    expect(read(['Bag,Bags,5000,bag.jpg,,'])).toMatchObject({ variants: [{ color: null, imageRef: null }] })
+  })
+
+  it('warns when one of several colours has no photo, but not for a single colour', () => {
+    const some = checkDraft(read(['Dress,Dresses,5000,white.jpg,White,S', 'Dress,Dresses,,,Black,S']), ctx())
+    expect(some.errors).toEqual([])
+    expect(some.warnings.join()).toMatch(/No photo for Black/)
+    const one = checkDraft(read(['Dress,Dresses,5000,,White,S']), ctx())
+    expect(one.warnings.join()).not.toMatch(/No photo for/)
   })
 })
 

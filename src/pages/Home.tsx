@@ -124,7 +124,7 @@ export default function Home() {
 
       {/* One calm line that says what Looma is, right under the category chips. */}
       <p className="mb-4 text-sm text-gray-600 sm:text-base">
-        Thrift finds, bags, perfumes, jewelry and more. Quality items at low prices, delivered to your door.
+        
       </p>
 
       {bannersLoading ? <HeroSkeleton /> : banners && banners.length > 0 ? <HeroCarousel banners={banners} /> : null}

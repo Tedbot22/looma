@@ -3,6 +3,8 @@
 //
 // The sheet has one row per product, OR several rows with the same name and category (one per colour).
 // Each row can list its sizes in one cell, e.g. "S:2|M:3|L:1" (size:stock) or just "S|M|L".
+// A colour's own photo is the FIRST photo on its row. The store shows it as that colour's swatch and jumps the
+// picture carousel to it when the shopper picks the colour.
 
 export const MAX_IMPORT_PRODUCTS = 300
 export const MAX_IMAGES_PER_PRODUCT = 6
@@ -155,6 +157,7 @@ export interface DraftVariant {
   color: string | null
   size: string | null
   stock: number
+  imageRef: string | null // this colour's photo (a web link or file name): the first one listed on its row
 }
 
 // "S:2|M:3|L" with a default stock of 1 for "L". Also accepts commas when there is no colon-list conflict.
@@ -255,7 +258,9 @@ export function parseProductSheet(text: string): ParseResult {
     draft.details ||= cell(row, 'details').split('|').map((s) => s.trim()).filter(Boolean).join('\n')
     draft.sizeGuide ||= cell(row, 'size_guide')
     draft.visible ||= cell(row, 'visible')
-    for (const ref of splitList(cell(row, 'images'))) if (!draft.imageRefs.includes(ref)) draft.imageRefs.push(ref)
+    const rowImages = splitList(cell(row, 'images'))
+    for (const ref of rowImages) if (!draft.imageRefs.includes(ref)) draft.imageRefs.push(ref)
+    const imageRef = rowImages[0] ?? null
 
     // Options: one per size, or a single option when there are no sizes.
     const color = cell(row, 'color') || null
@@ -270,11 +275,20 @@ export function parseProductSheet(text: string): ParseResult {
     if (sizesText) {
       const { sizes, bad } = parseSizes(sizesText, stock)
       for (const b of bad) draft.problems.push(`Line ${line}: couldn't read the size "${b}". Use SIZE:STOCK, e.g. M:3.`)
-      for (const s of sizes) draft.variants.push({ color, size: s.size, stock: s.stock })
+      for (const s of sizes) draft.variants.push({ color, size: s.size, stock: s.stock, imageRef })
     } else {
-      draft.variants.push({ color, size: null, stock })
+      draft.variants.push({ color, size: null, stock, imageRef })
     }
   })
+
+  // One photo per colour: the first one given on any of that colour's rows, shared by all its sizes.
+  for (const d of drafts) {
+    const byColor = new Map<string, string>()
+    for (const v of d.variants) {
+      if (v.color && v.imageRef && !byColor.has(v.color.toLowerCase())) byColor.set(v.color.toLowerCase(), v.imageRef)
+    }
+    for (const v of d.variants) v.imageRef = v.color ? (byColor.get(v.color.toLowerCase()) ?? null) : null
+  }
 
   return { drafts, unknownColumns: unknown, fatal: null }
 }
@@ -389,6 +403,15 @@ export function checkDraft(d: ProductDraft, ctx: CheckContext): CheckedDraft {
   }
   if (missing.length > 0) warnings.push(`Photo not picked yet: ${missing.join(', ')}.`)
   if (d.imageRefs.length === 0) warnings.push('No photos.')
+
+  // With several colours, each needs its own photo, or choosing it in the store won't change the picture.
+  const colours = [...new Set(d.variants.map((v) => v.color).filter((c): c is string => !!c))]
+  if (colours.length > 1) {
+    const noPhoto = colours.filter((c) => !d.variants.some((v) => v.color === c && v.imageRef))
+    if (noPhoto.length > 0) {
+      warnings.push(`No photo for ${noPhoto.join(', ')}. Put a photo on that colour's row, or choosing it won't change the picture.`)
+    }
+  }
   if (d.variants.every((v) => v.stock === 0)) warnings.push('Everything is out of stock.')
 
   const alreadyInStore = !!d.name.trim() && ctx.existingNames.has(d.name.trim().toLowerCase())

@@ -39,7 +39,7 @@ const item = (id: string, name: string): ImportItem => ({
   images: [{ ref: 'https://x/y.jpg', url: 'https://x/y.jpg', file: null }],
   sizeGuide: null,
   isActive: true,
-  variants: [{ color: null, size: 'S', stock: 2 }],
+  variants: [{ color: null, size: 'S', stock: 2, imageRef: null }],
 })
 
 const method = (call: RecordedCall) => call.steps[0]?.[0]
@@ -121,6 +121,33 @@ describe('importProducts', () => {
     ])
     const update = fake.calls.find((c) => c.target === 'import_batches' && method(c) === 'update')!
     expect(steps(update)).toBe('update({"product_count":2}) > eq(id, b1)')
+  })
+
+  it('saves each colour\'s own photo with its options', async () => {
+    acceptAll()
+    const coloured: ImportItem = {
+      ...item('a', 'Dress'),
+      images: [
+        { ref: 'https://x/white.jpg', url: 'https://x/white.jpg', file: null },
+        { ref: 'https://x/black.jpg', url: 'https://x/black.jpg', file: null },
+      ],
+      variants: [
+        { color: 'White', size: 'S', stock: 1, imageRef: 'https://x/white.jpg' },
+        { color: 'White', size: 'M', stock: 1, imageRef: 'https://x/white.jpg' },
+        { color: 'Black', size: 'S', stock: 1, imageRef: 'https://x/black.jpg' },
+        { color: 'Green', size: 'S', stock: 1, imageRef: null },
+        { color: null, size: 'L', stock: 1, imageRef: 'https://x/black.jpg' },
+      ],
+    }
+    await importProducts([coloured], () => {})
+    const rows = JSON.parse(steps(fake.calls.find((c) => c.target === 'product_variants')!).replace(/^insert\(/, '').replace(/\)$/, ''))
+    expect(rows.map((r: { color: string | null; image: string | null }) => [r.color, r.image])).toEqual([
+      ['White', 'https://x/white.jpg'],
+      ['White', 'https://x/white.jpg'],
+      ['Black', 'https://x/black.jpg'],
+      ['Green', null],
+      [null, null],
+    ])
   })
 
   it('stores no name when none was typed', async () => {

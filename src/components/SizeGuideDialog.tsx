@@ -27,9 +27,17 @@ export default function SizeGuideDialog({ kind, onClose }: Props) {
   const [tab, setTab] = useState<'tops' | 'bottoms'>('tops')
 
   useEffect(() => {
-    window.history.pushState({ ...window.history.state, sizeGuide: true }, '')
+    let pushed = false
     let popped = false
+    // The history entry is added a tick later. In development React StrictMode mounts, unmounts and mounts again
+    // straight away; pushing at once and stepping back on the first unmount made the dialog take its own step back
+    // for the Back button and close itself right after opening. (DialogContext does the same for its dialogs.)
+    const timer = setTimeout(() => {
+      window.history.pushState({ ...window.history.state, sizeGuide: true }, '')
+      pushed = true
+    }, 0)
     const onPop = () => {
+      if (!pushed) return
       popped = true
       onClose()
     }
@@ -39,10 +47,11 @@ export default function SizeGuideDialog({ kind, onClose }: Props) {
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
+      clearTimeout(timer)
       window.removeEventListener('popstate', onPop)
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = previousOverflow
-      if (!popped) window.history.back() // closed with X or by tapping outside: step our history entry back
+      if (pushed && !popped) window.history.back() // closed with X or by tapping outside: step our history entry back
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

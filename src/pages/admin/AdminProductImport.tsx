@@ -290,8 +290,9 @@ export default function AdminProductImport() {
           <section className="rounded-xl border border-gray-200 bg-white p-5">
             <h2 className="font-semibold">1. Fill in the sheet</h2>
             <p className="mt-1 text-sm text-gray-600">
-              One row per product. For a product in several colours, repeat its name and category on a new row for each colour.
-              Write sizes in one cell like <code className="rounded bg-gray-100 px-1">S:2|M:3|L:1</code> (size:stock). Photos can be web
+              One row per product. For a product in several colours, repeat its name and category on a new row for each colour, and
+              put that colour's photos on its row: the first photo becomes the colour's picture, so choosing the colour in the store
+              jumps to it. Write sizes in one cell like <code className="rounded bg-gray-100 px-1">S:2|M:3|L:1</code> (size:stock). Photos can be web
               links, or file names that you pick on the next screen.
             </p>
             <button
@@ -517,6 +518,7 @@ export default function AdminProductImport() {
                     <thead>
                       <tr className="text-left text-gray-400">
                         <th className="pb-1 font-medium">Colour</th>
+                        <th className="pb-1 font-medium">Photo</th>
                         <th className="pb-1 font-medium">Size</th>
                         <th className="pb-1 font-medium">Stock</th>
                       </tr>
@@ -525,6 +527,13 @@ export default function AdminProductImport() {
                       {d.variants.map((v, i) => (
                         <tr key={i}>
                           <td className="py-0.5">{v.color ?? '-'}</td>
+                          <td className="py-0.5">
+                            {(() => {
+                              const img = v.color ? c.images.find((x) => x.ref === v.imageRef) : undefined
+                              const src = img ? (img.url ?? previews.get(img.file!) ?? null) : null
+                              return src ? <img src={src} alt={`${v.color} photo`} className="h-8 w-6 rounded object-cover" /> : '-'
+                            })()}
+                          </td>
                           <td className="py-0.5">{v.size ?? '-'}</td>
                           <td className="py-0.5">{v.stock}</td>
                         </tr>

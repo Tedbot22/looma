@@ -20,7 +20,7 @@ export interface ImportItem {
   images: ResolvedImage[]
   sizeGuide: 'clothing' | 'shoes' | 'none' | null
   isActive: boolean
-  variants: { color: string | null; size: string | null; stock: number }[]
+  variants: { color: string | null; size: string | null; stock: number; imageRef: string | null }[]
 }
 
 export type ImportResult = { id: string; ok: true; productId: string } | { id: string; ok: false; error: string }
@@ -131,11 +131,17 @@ export async function importProducts(
         size_guide: item.sizeGuide,
         is_active: item.isActive,
       }
+      // A colour's photo is one of the product's photos, so the store can show it as the swatch and jump the
+      // carousel to it. A photo that wasn't used (not picked, or past the sixth) leaves the colour without one.
+      const urlFor = (ref: string | null) => {
+        const at = ref ? item.images.findIndex((img) => img.ref === ref) : -1
+        return at === -1 ? null : urls[at]
+      }
       const variants = item.variants.map((v) => ({
         color: v.color,
         size: v.size,
         stock: v.stock,
-        image: null,
+        image: v.color ? urlFor(v.imageRef) : null,
         is_active: true,
       }))
       const productId = await createProductWithVariants(payload, variants, batchId)
