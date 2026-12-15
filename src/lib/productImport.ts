@@ -6,8 +6,9 @@
 // A colour's own photo is the FIRST photo on its row. The store shows it as that colour's swatch and jumps the
 // picture carousel to it when the shopper picks the colour.
 
+import { MAX_PRODUCT_IMAGES } from './productLimits'
+
 export const MAX_IMPORT_PRODUCTS = 300
-export const MAX_IMAGES_PER_PRODUCT = 6
 
 /* --------------------------------- reading a CSV --------------------------------- */
 
@@ -397,9 +398,9 @@ export function checkDraft(d: ProductDraft, ctx: CheckContext): CheckedDraft {
   for (const p of d.problems) errors.push(p)
 
   const { images, missing } = resolveImages(d.imageRefs, ctx.photos)
-  if (images.length > MAX_IMAGES_PER_PRODUCT) {
-    warnings.push(`Only the first ${MAX_IMAGES_PER_PRODUCT} photos are used.`)
-    images.length = MAX_IMAGES_PER_PRODUCT
+  if (images.length > MAX_PRODUCT_IMAGES) {
+    warnings.push(`Only the first ${MAX_PRODUCT_IMAGES} photos are used.`)
+    images.length = MAX_PRODUCT_IMAGES
   }
   if (missing.length > 0) warnings.push(`Photo not picked yet: ${missing.join(', ')}.`)
   if (d.imageRefs.length === 0) warnings.push('No photos.')

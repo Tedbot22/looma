@@ -3,7 +3,7 @@ import * as supabaseModule from '../lib/supabase'
 import type { Answer, FakeSupabase, RecordedCall } from '../test/fakeSupabase'
 import { describe as steps } from '../test/fakeSupabase'
 import { createProductWithVariants, type ProductPayload } from './adminCatalog'
-import { importProducts, type ImportItem } from './adminImport'
+import { importProducts, mapLimited, type ImportItem } from './adminImport'
 
 vi.mock('../lib/supabase', async () => {
   const { fakeSupabase } = await import('../test/fakeSupabase')
@@ -90,6 +90,39 @@ describe('createProductWithVariants', () => {
     )
     await expect(createProductWithVariants(payload, [variant], 'b1')).rejects.toMatchObject({ message: 'no access' })
     expect(fake.calls.some((c) => c.kind === 'rpc' && c.target === 'admin_delete_product')).toBe(true)
+  })
+})
+
+describe('mapLimited', () => {
+  it('keeps results in order and never runs more than the limit at once', async () => {
+    let running = 0
+    let peak = 0
+    const out = await mapLimited([1, 2, 3, 4, 5, 6, 7], 3, async (n) => {
+      running++
+      peak = Math.max(peak, running)
+      await new Promise((r) => setTimeout(r, 5))
+      running--
+      return n * 10
+    })
+    expect(out).toEqual([10, 20, 30, 40, 50, 60, 70])
+    expect(peak).toBe(3)
+  })
+
+  it('starts nothing new after a failure and reports it', async () => {
+    const started: number[] = []
+    await expect(
+      mapLimited([1, 2, 3, 4, 5, 6], 2, async (n) => {
+        started.push(n)
+        await new Promise((r) => setTimeout(r, 5))
+        if (n === 2) throw new Error('upload failed')
+        return n
+      })
+    ).rejects.toThrow('upload failed')
+    expect(started.length).toBeLessThan(6)
+  })
+
+  it('handles an empty list', async () => {
+    await expect(mapLimited([], 3, async (n: number) => n)).resolves.toEqual([])
   })
 })
 

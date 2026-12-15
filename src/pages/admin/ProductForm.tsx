@@ -9,6 +9,7 @@ import { invalidateAll, queryKeys } from '../../api/queryKeys'
 import { uploadProductImage } from '../../api/storage'
 import { PRODUCT_PHOTO_HINT } from '../../lib/layout'
 import type { Product, ProductVariant } from '../../lib/types'
+import { MAX_PRODUCT_IMAGES } from '../../lib/productLimits'
 
 interface Props {
   // Present when editing; absent when adding a new product.
@@ -31,7 +32,6 @@ interface ColorGroup {
   sizes: SizeRow[]
 }
 
-const MAX_IMAGES = 6
 const QUICK_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
 
 // The product details you typed last time are kept on this device and pre-filled for the next product.
@@ -104,8 +104,8 @@ export default function ProductForm({ initial }: Props) {
     e.target.value = '' // lets the same file be picked again later
     if (files.length === 0) return
 
-    const room = MAX_IMAGES - images.length
-    if (files.length > room) toast.message(`Only ${MAX_IMAGES} photos per product. Extra photos were skipped.`)
+    const room = MAX_PRODUCT_IMAGES - images.length
+    if (files.length > room) toast.message(`Only ${MAX_PRODUCT_IMAGES} photos per product. Extra photos were skipped.`)
 
     setUploading(true)
     try {
@@ -310,7 +310,7 @@ export default function ProductForm({ initial }: Props) {
               </div>
             ))}
 
-            {images.length < MAX_IMAGES && (
+            {images.length < MAX_PRODUCT_IMAGES && (
               <button
                 type="button"
                 disabled={uploading}

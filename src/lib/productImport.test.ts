@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { MAX_PRODUCT_IMAGES } from './productLimits'
 import {
   buildPhotoLookup,
   checkDraft,
@@ -103,6 +104,29 @@ describe('colour photos', () => {
     expect(some.warnings.join()).toMatch(/No photo for Black/)
     const one = checkDraft(read(['Dress,Dresses,5000,,White,S']), ctx())
     expect(one.warnings.join()).not.toMatch(/No photo for/)
+  })
+})
+
+describe('photo limit', () => {
+  const withPhotos = (n: number) =>
+    parseProductSheet(`name,category,price,images\nDress,Dresses,5000,${Array.from({ length: n }, (_, i) => `https://x/${i}.jpg`).join('|')}`)
+      .drafts[0]
+
+  it('allows 15 photos per product', () => {
+    expect(MAX_PRODUCT_IMAGES).toBe(15)
+  })
+
+  it('uses up to the limit without complaint', () => {
+    const c = checkDraft(withPhotos(MAX_PRODUCT_IMAGES), ctx())
+    expect(c.images).toHaveLength(MAX_PRODUCT_IMAGES)
+    expect(c.warnings.join()).not.toMatch(/Only the first/)
+  })
+
+  it('keeps the first photos up to the limit and warns about the rest', () => {
+    const c = checkDraft(withPhotos(MAX_PRODUCT_IMAGES + 3), ctx())
+    expect(c.images).toHaveLength(MAX_PRODUCT_IMAGES)
+    expect(c.images[MAX_PRODUCT_IMAGES - 1].ref).toBe(`https://x/${MAX_PRODUCT_IMAGES - 1}.jpg`)
+    expect(c.warnings.join()).toMatch(new RegExp(`Only the first ${MAX_PRODUCT_IMAGES} photos`))
   })
 })
 

@@ -48,6 +48,29 @@ async function ensureCategories(names: string[]): Promise<Map<string, string>> {
   return out
 }
 
+// Runs fn over the items a few at a time, keeping the results in order. Fifteen photos at once would strain a phone
+// (each is shrunk in memory before it is sent), so they go three at a time. After a failure nothing new is started.
+export async function mapLimited<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length)
+  let next = 0
+  let failed = false
+  const worker = async () => {
+    while (!failed && next < items.length) {
+      const i = next++
+      try {
+        out[i] = await fn(items[i])
+      } catch (err) {
+        failed = true
+        throw err
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  return out
+}
+
+const UPLOADS_AT_ONCE = 3
+
 export interface ImportOptions {
   batchId?: string | null // add to an upload that already exists (a retry of the same review session)
   label?: string // the owner's name for this upload, optional
@@ -118,7 +141,7 @@ export async function importProducts(
       if (!categoryId) throw new Error('Category could not be found.')
 
       // Photos: web links are kept as they are, picked files are shrunk and uploaded.
-      const urls = await Promise.all(item.images.map((img) => (img.url ? Promise.resolve(img.url) : uploadProductImage(img.file!))))
+      const urls = await mapLimited(item.images, UPLOADS_AT_ONCE, async (img) => img.url ?? uploadProductImage(img.file!))
 
       const payload: ProductPayload = {
         name: item.name.trim(),
@@ -132,7 +155,7 @@ export async function importProducts(
         is_active: item.isActive,
       }
       // A colour's photo is one of the product's photos, so the store can show it as the swatch and jump the
-      // carousel to it. A photo that wasn't used (not picked, or past the sixth) leaves the colour without one.
+      // carousel to it. A photo that wasn't used (not picked, or past the photo limit) leaves the colour without one.
       const urlFor = (ref: string | null) => {
         const at = ref ? item.images.findIndex((img) => img.ref === ref) : -1
         return at === -1 ? null : urls[at]
