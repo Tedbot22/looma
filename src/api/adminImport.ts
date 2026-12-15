@@ -4,7 +4,7 @@
 
 import { supabase } from '../lib/supabase'
 import { addCategory, createProductWithVariants, type ProductPayload } from './adminCatalog'
-import { errorMessage } from './db'
+import { errorMessage, run, unwrap } from './db'
 import { uploadProductImage } from './storage'
 import type { ResolvedImage } from '../lib/productImport'
 
@@ -48,10 +48,54 @@ async function ensureCategories(names: string[]): Promise<Map<string, string>> {
   return out
 }
 
+export interface ImportOptions {
+  batchId?: string | null // add to an upload that already exists (a retry of the same review session)
+  label?: string // the owner's name for this upload, optional
+  sourceFile?: string // the file the sheet came from, optional
+}
+
+export interface ImportOutcome {
+  results: ImportResult[]
+  batchId: string | null // the upload record these products belong to; null when nothing went in and it was dropped
+}
+
+// Records the upload first, so every product pushed afterwards can be tagged with it.
+async function startBatch(options: ImportOptions): Promise<string> {
+  const row = await unwrap<{ id: string }>(
+    supabase
+      .from('import_batches')
+      .insert({ label: options.label?.trim() || null, source_file: options.sourceFile?.trim() || null })
+      .select('id')
+      .single()
+  )
+  return row.id
+}
+
+// Sets the upload's count to the number of its products that exist now, or drops the record when it ended up empty
+// and was created by this very push (nothing to show in the history).
+async function finishBatch(batchId: string, createdHere: boolean): Promise<string | null> {
+  const { count, error } = await supabase
+    .from('import_batch_products')
+    .select('product_id', { count: 'exact', head: true })
+    .eq('batch_id', batchId)
+  if (error) return batchId // the record stays; its count is corrected next time
+  if (!count && createdHere) {
+    await supabase.from('import_batches').delete().eq('id', batchId)
+    return null
+  }
+  await run(supabase.from('import_batches').update({ product_count: count ?? 0 }).eq('id', batchId))
+  return batchId
+}
+
 export async function importProducts(
   items: ImportItem[],
-  onProgress: (done: number, total: number) => void
-): Promise<ImportResult[]> {
+  onProgress: (done: number, total: number) => void,
+  options: ImportOptions = {}
+): Promise<ImportOutcome> {
+  // If the history can't be recorded this throws before anything is added, so no product is ever left untracked.
+  const createdHere = !options.batchId
+  const batchId = options.batchId ?? (await startBatch(options))
+
   const results: ImportResult[] = []
   let newCategoryIds = new Map<string, string>()
 
@@ -94,12 +138,13 @@ export async function importProducts(
         image: null,
         is_active: true,
       }))
-      const productId = await createProductWithVariants(payload, variants)
+      const productId = await createProductWithVariants(payload, variants, batchId)
       results.push({ id: item.id, ok: true, productId })
     } catch (err) {
       results.push({ id: item.id, ok: false, error: errorMessage(err) })
     }
     onProgress(++done, items.length)
   }
-  return results
+
+  return { results, batchId: await finishBatch(batchId, createdHere) }
 }

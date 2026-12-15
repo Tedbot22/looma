@@ -125,6 +125,8 @@ export const queryKeys = {
     },
     categories: () => ['admin-categories'] as const,
     products: () => ['admin-products'] as const,
+    importBatches: () => ['admin-import-batches'] as const,
+    importBatch: (batchId: string | undefined) => ['admin-import-batch', batchId] as const,
     product: (productId: string | undefined) => ['admin-product', productId] as const,
     banners: () => ['admin-banners'] as const,
   },

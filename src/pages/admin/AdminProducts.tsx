@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ListSkeleton } from '../../components/Skeleton'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Eye, EyeOff, FileUp, FolderCog, ImageOff, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Eye, EyeOff, FileUp, FolderCog, History, ImageOff, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatNaira } from '../../lib/format'
 import {
@@ -163,6 +163,12 @@ export default function AdminProducts() {
             className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:border-brand hover:text-brand"
           >
             <FileUp size={16} /> Import
+          </Link>
+          <Link
+            to="/admin/products/imports"
+            className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:border-brand hover:text-brand"
+          >
+            <History size={16} /> History
           </Link>
           <Link
             to="/admin/products/new"

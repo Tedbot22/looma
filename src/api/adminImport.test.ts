@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as supabaseModule from '../lib/supabase'
-import type { FakeSupabase } from '../test/fakeSupabase'
+import type { Answer, FakeSupabase, RecordedCall } from '../test/fakeSupabase'
+import { describe as steps } from '../test/fakeSupabase'
 import { createProductWithVariants, type ProductPayload } from './adminCatalog'
 import { importProducts, type ImportItem } from './adminImport'
 
@@ -41,13 +42,38 @@ const item = (id: string, name: string): ImportItem => ({
   variants: [{ color: null, size: 'S', stock: 2 }],
 })
 
+const method = (call: RecordedCall) => call.steps[0]?.[0]
+const countAnswer = (count: number) => ({ count }) as unknown as Answer
+
+// A database that accepts everything: new products get ids p1, p2, ... and the upload record gets id b1.
+function acceptAll(options: { failProduct?: number; memberCount?: number } = {}) {
+  let products = 0
+  fake.respondWith((call) => {
+    if (call.target === 'products') {
+      products++
+      return options.failProduct === products ? { error: { message: 'name too long' } } : { data: { id: `p${products}` } }
+    }
+    if (call.target === 'import_batches' && method(call) === 'insert') return { data: { id: 'b1' } }
+    if (call.target === 'import_batch_products' && method(call) === 'select') return countAnswer(options.memberCount ?? products)
+    return {}
+  })
+}
+
 describe('createProductWithVariants', () => {
-  it('adds the product then all its options in one insert', async () => {
+  it('adds the product, then all its options in one insert', async () => {
     fake.respondWith((call) => (call.target === 'products' ? { data: { id: 'p1' } } : {}))
     await expect(createProductWithVariants(payload, [variant, { ...variant, size: 'M' }])).resolves.toBe('p1')
     const inserts = fake.calls.filter((c) => c.target === 'product_variants')
     expect(inserts).toHaveLength(1)
     expect(JSON.stringify(inserts[0].steps)).toContain('"product_id":"p1"')
+    expect(fake.calls.some((c) => c.target === 'import_batch_products')).toBe(false)
+  })
+
+  it('records which upload the product came from', async () => {
+    fake.respondWith((call) => (call.target === 'products' ? { data: { id: 'p1' } } : {}))
+    await createProductWithVariants(payload, [variant], 'b1')
+    const link = fake.calls.find((c) => c.target === 'import_batch_products')!
+    expect(steps(link)).toBe('insert({"product_id":"p1","batch_id":"b1"})')
   })
 
   it('removes the half-made product when the options fail', async () => {
@@ -57,22 +83,73 @@ describe('createProductWithVariants', () => {
     await expect(createProductWithVariants(payload, [variant])).rejects.toMatchObject({ message: 'bad option' })
     expect(fake.calls.some((c) => c.kind === 'rpc' && c.target === 'admin_delete_product')).toBe(true)
   })
+
+  it('removes the product too when it cannot be recorded in the history', async () => {
+    fake.respondWith((call) =>
+      call.target === 'products' ? { data: { id: 'p1' } } : call.target === 'import_batch_products' ? { error: { message: 'no access' } } : {}
+    )
+    await expect(createProductWithVariants(payload, [variant], 'b1')).rejects.toMatchObject({ message: 'no access' })
+    expect(fake.calls.some((c) => c.kind === 'rpc' && c.target === 'admin_delete_product')).toBe(true)
+  })
 })
 
 describe('importProducts', () => {
   it('keeps going when one product fails and reports each result', async () => {
-    let productInserts = 0
-    fake.respondWith((call) => {
-      if (call.target !== 'products') return {}
-      productInserts++
-      return productInserts === 1 ? { error: { message: 'name too long' } } : { data: { id: `p${productInserts}` } }
-    })
+    acceptAll({ failProduct: 1 })
     const seen: number[] = []
-    const results = await importProducts([item('a', 'One'), item('b', 'Two')], (done) => seen.push(done))
+    const { results } = await importProducts([item('a', 'One'), item('b', 'Two')], (done) => seen.push(done))
     expect(results).toEqual([
       { id: 'a', ok: false, error: 'name too long' },
       { id: 'b', ok: true, productId: 'p2' },
     ])
     expect(seen.at(-1)).toBe(2)
+  })
+
+  it('records the upload with its name and file, tags every product, and stores the final count', async () => {
+    acceptAll()
+    const { batchId } = await importProducts([item('a', 'One'), item('b', 'Two')], () => {}, {
+      label: '  December haul ',
+      sourceFile: 'dec.csv',
+    })
+    expect(batchId).toBe('b1')
+    const created = fake.calls.find((c) => c.target === 'import_batches' && method(c) === 'insert')!
+    expect(steps(created)).toContain('{"label":"December haul","source_file":"dec.csv"}')
+    const links = fake.calls.filter((c) => c.target === 'import_batch_products' && method(c) === 'insert')
+    expect(links.map(steps)).toEqual([
+      'insert({"product_id":"p1","batch_id":"b1"})',
+      'insert({"product_id":"p2","batch_id":"b1"})',
+    ])
+    const update = fake.calls.find((c) => c.target === 'import_batches' && method(c) === 'update')!
+    expect(steps(update)).toBe('update({"product_count":2}) > eq(id, b1)')
+  })
+
+  it('stores no name when none was typed', async () => {
+    acceptAll()
+    await importProducts([item('a', 'One')], () => {})
+    const created = fake.calls.find((c) => c.target === 'import_batches' && method(c) === 'insert')!
+    expect(steps(created)).toContain('{"label":null,"source_file":null}')
+  })
+
+  it('drops the upload record when nothing went in', async () => {
+    acceptAll({ failProduct: 1, memberCount: 0 })
+    const { results, batchId } = await importProducts([item('a', 'One')], () => {})
+    expect(results[0].ok).toBe(false)
+    expect(batchId).toBeNull()
+    expect(fake.calls.some((c) => c.target === 'import_batches' && method(c) === 'delete')).toBe(true)
+  })
+
+  it('adds a retry to the same upload instead of creating another', async () => {
+    acceptAll({ memberCount: 3 })
+    const { batchId } = await importProducts([item('a', 'One')], () => {}, { batchId: 'b1' })
+    expect(batchId).toBe('b1')
+    expect(fake.calls.some((c) => c.target === 'import_batches' && method(c) === 'insert')).toBe(false)
+    const update = fake.calls.find((c) => c.target === 'import_batches' && method(c) === 'update')!
+    expect(steps(update)).toBe('update({"product_count":3}) > eq(id, b1)')
+  })
+
+  it('adds nothing when the upload cannot be recorded', async () => {
+    fake.respondWith((call) => (call.target === 'import_batches' ? { error: { message: 'permission denied' } } : {}))
+    await expect(importProducts([item('a', 'One')], () => {})).rejects.toMatchObject({ message: 'permission denied' })
+    expect(fake.calls.some((c) => c.target === 'products')).toBe(false)
   })
 })

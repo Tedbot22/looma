@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Download,
   FileSpreadsheet,
+  History,
   ImageOff,
   ImagePlus,
   X,
@@ -17,6 +18,7 @@ import { toast } from 'sonner'
 import { fetchAdminProducts } from '../../api/adminCatalog'
 import { importProducts, type ImportItem } from '../../api/adminImport'
 import { fetchCategories } from '../../api/catalog'
+import { errorMessage } from '../../api/db'
 import { invalidateAll, queryKeys } from '../../api/queryKeys'
 import ConfirmDialog from '../../components/admin/ConfirmDialog'
 import { formatNaira } from '../../lib/format'
@@ -53,6 +55,9 @@ export default function AdminProductImport() {
   const [createMissing, setCreateMissing] = useState(false)
   const [unknownColumns, setUnknownColumns] = useState<string[]>([])
   const [pasted, setPasted] = useState('')
+  const [label, setLabel] = useState('') // the owner's optional name for this upload
+  const [sourceFile, setSourceFile] = useState('')
+  const [batchId, setBatchId] = useState<string | null>(null) // set after the first push; retries join the same upload
   const [readError, setReadError] = useState<string | null>(null)
   const [failures, setFailures] = useState<Map<string, string>>(new Map())
   const [confirming, setConfirming] = useState(false)
@@ -91,7 +96,7 @@ export default function AdminProductImport() {
 
   /* ------------------------------ step 1: read the sheet ------------------------------ */
 
-  function startReview(text: string) {
+  function startReview(text: string, source: string) {
     const result = parseProductSheet(text)
     if (result.fatal) {
       setReadError(result.fatal)
@@ -109,6 +114,8 @@ export default function AdminProductImport() {
     setExpanded(new Set())
     setFailures(new Map())
     setFinished(null)
+    setBatchId(null)
+    setSourceFile(source)
   }
 
   async function handleCsv(e: ChangeEvent<HTMLInputElement>) {
@@ -119,13 +126,16 @@ export default function AdminProductImport() {
     if (/\.xlsx?$/i.test(file.name)) {
       return setReadError('Excel files (.xlsx) can\'t be read yet. In Excel choose File → Save As → CSV, then upload that.')
     }
-    startReview(await file.text())
+    startReview(await file.text(), file.name)
   }
 
   function reset() {
     setDrafts(null)
     setPhotos([])
     setPasted('')
+    setLabel('')
+    setSourceFile('')
+    setBatchId(null)
     setReadError(null)
     setFailures(new Map())
     setFinished(null)
@@ -183,24 +193,31 @@ export default function AdminProductImport() {
 
     setFailures(new Map())
     setProgress({ done: 0, total: items.length })
-    let results
+    let outcome
     try {
-      results = await importProducts(items, (done, total) => setProgress({ done, total }))
+      outcome = await importProducts(items, (done, total) => setProgress({ done, total }), { batchId, label, sourceFile })
+    } catch (err) {
+      // Raised before anything was added (the upload couldn't be recorded), so nothing needs undoing.
+      toast.error(`Nothing was added: ${errorMessage(err)}`)
+      return
     } finally {
       setProgress(null)
     }
 
+    const { results } = outcome
+    setBatchId(outcome.batchId)
     const added = new Set(results.filter((r) => r.ok).map((r) => r.id))
     const failed = new Map(results.flatMap((r) => (r.ok ? [] : [[r.id, r.error] as const])))
     setFailures(failed)
     // Products that went in leave the list; the ones that failed stay, with the reason, ready to retry.
     setDrafts((prev) => prev?.filter((d) => !added.has(d.id)) ?? null)
-    setFinished(added.size)
+    setFinished((prev) => (prev ?? 0) + added.size)
 
     if (added.size > 0) {
       await invalidateAll(queryClient, [
         queryKeys.admin.products(),
         queryKeys.admin.categories(),
+        queryKeys.admin.importBatches(),
         queryKeys.categories(),
         queryKeys.products.root(),
         queryKeys.product.root(),
@@ -223,6 +240,12 @@ export default function AdminProductImport() {
         <ArrowLeft size={16} />
       </Link>
       <h1 className="text-xl font-bold">Import products</h1>
+      <Link
+        to="/admin/products/imports"
+        className="ml-auto flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:border-brand hover:text-brand"
+      >
+        <History size={16} /> Upload history
+      </Link>
     </div>
   )
 
@@ -238,7 +261,15 @@ export default function AdminProductImport() {
           </p>
           <p className="mt-1 text-sm text-gray-500">They're in your store now. Hidden ones stay hidden until you show them.</p>
           <div className="mt-5 flex justify-center gap-2">
-            <Link to="/admin/products" className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-light">
+            {batchId && (
+              <Link
+                to={`/admin/products/imports/${batchId}`}
+                className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-light"
+              >
+                View this upload
+              </Link>
+            )}
+            <Link to="/admin/products" className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium hover:border-brand">
               See products
             </Link>
             <button onClick={reset} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium hover:border-brand">
@@ -293,7 +324,7 @@ export default function AdminProductImport() {
                 className={`${inputClass} mt-2 font-mono text-xs`}
               />
               <button
-                onClick={() => startReview(pasted)}
+                onClick={() => startReview(pasted, 'Pasted rows')}
                 disabled={!pasted.trim() || !categories || !products}
                 className="mt-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium hover:border-brand disabled:opacity-60"
               >
@@ -341,6 +372,18 @@ export default function AdminProductImport() {
           <button onClick={reset} className="ml-auto text-gray-500 hover:text-brand">
             Start over
           </button>
+        </div>
+
+        <div className="mt-3 border-t border-gray-100 pt-3">
+          <label className="block text-sm text-gray-700">
+            Name this upload <span className="text-gray-400">(optional, helps you find it in the history)</span>
+            <input
+              value={label}
+              onChange={(e) => setLabel(e.target.value.slice(0, 120))}
+              placeholder="e.g. December thrift haul"
+              className={`${inputClass} mt-1`}
+            />
+          </label>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-3">

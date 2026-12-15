@@ -39,6 +39,8 @@ const AdminCategories = lazyPage(() => import('./pages/admin/AdminCategories'))
 const AdminProductEdit = lazyPage(() => import('./pages/admin/AdminProductEdit'))
 const ProductForm = lazyPage(() => import('./pages/admin/ProductForm'))
 const AdminProductImport = lazyPage(() => import('./pages/admin/AdminProductImport'))
+const AdminImportHistory = lazyPage(() => import('./pages/admin/AdminImportHistory'))
+const AdminImportBatch = lazyPage(() => import('./pages/admin/AdminImportBatch'))
 const AdminCoupons = lazyPage(() => import('./pages/admin/AdminCoupons'))
 const AdminDelivery = lazyPage(() => import('./pages/admin/AdminDelivery'))
 const AdminBanners = lazyPage(() => import('./pages/admin/AdminBanners'))
@@ -100,6 +102,8 @@ export default function App() {
           <Route path="categories" element={<AdminCategories />} />
           <Route path="products/new" element={<ProductForm />} />
           <Route path="products/import" element={<AdminProductImport />} />
+          <Route path="products/imports" element={<AdminImportHistory />} />
+          <Route path="products/imports/:batchId" element={<AdminImportBatch />} />
           <Route path="products/:productId" element={<AdminProductEdit />} />
           <Route path="delivery" element={<AdminDelivery />} />
           <Route path="banners" element={<AdminBanners />} />

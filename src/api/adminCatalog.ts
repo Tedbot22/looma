@@ -138,12 +138,18 @@ export interface VariantValues {
 export const createVariants = (productId: string, values: VariantValues[]) =>
   run(supabase.from('product_variants').insert(values.map((v) => ({ ...v, product_id: productId }))))
 
-// Adds a product with all its options. If the options can't be saved, the half-made product is removed again
-// so the store never shows a product with nothing to buy.
-export async function createProductWithVariants(payload: ProductPayload, variants: VariantValues[]): Promise<string> {
+// Adds a product with all its options, and (for the bulk import) records which upload it came from. If any part
+// can't be saved, the half-made product is removed again so the store never shows a product with nothing to buy
+// and the upload history never misses a product.
+export async function createProductWithVariants(
+  payload: ProductPayload,
+  variants: VariantValues[],
+  batchId: string | null = null
+): Promise<string> {
   const id = await createProduct(payload)
   try {
     await createVariants(id, variants)
+    if (batchId) await run(supabase.from('import_batch_products').insert({ product_id: id, batch_id: batchId }))
   } catch (err) {
     await supabase.rpc('admin_delete_product', { p_product_id: id })
     throw err
