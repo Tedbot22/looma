@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { trackBeginCheckout } from '../lib/analytics'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CheckoutSkeleton } from '.././components/Skeleton'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -33,6 +34,13 @@ export default function Checkout() {
   const dialog = useDialog()
   const { removeItems, loading } = useCart()
   const { lines, orderable, total, refetch } = useCartLines()
+  const startedCheckout = useRef(false)
+  useEffect(() => {
+    if (!startedCheckout.current && lines.length > 0) {
+      startedCheckout.current = true
+      trackBeginCheckout(total, lines.length)
+    }
+  }, [lines.length, total])
   const { data: profile } = useProfile()
   const { data: addresses = [], isLoading: addressesLoading } = useAddresses()
   const { data: zones = [], isLoading: zonesLoading } = useDeliveryZones()

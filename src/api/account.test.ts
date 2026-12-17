@@ -20,7 +20,7 @@ describe('profile', () => {
   it('reads only the fields the app needs, for this customer', async () => {
     fake.respondWith(() => ({ data: { id: 'u1', full_name: 'Ada', phone: '0801', referral_code: 'ADA1', is_admin: false } }))
     await expect(fetchProfile('u1')).resolves.toMatchObject({ referral_code: 'ADA1' })
-    expect(steps(fake.calls[0])).toBe('select(id, full_name, phone, referral_code, is_admin) > eq(id, u1) > single()')
+    expect(steps(fake.calls[0])).toBe('select(id, full_name, phone, referral_code, is_admin, staff_role) > eq(id, u1) > single()')
   })
 
   it('saves a name and phone number', async () => {

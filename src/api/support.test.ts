@@ -53,6 +53,6 @@ describe('owner inbox', () => {
   it('reads one chat’s messages oldest first, up to 300', async () => {
     await fetchSupportMessages('c1')
     expect(fake.calls[0].target).toBe('support_messages')
-    expect(steps(fake.calls[0])).toBe('select(id, role, content, created_at) > eq(conversation_id, c1) > order(created_at, {"ascending":true}) > limit(300)')
+    expect(steps(fake.calls[0])).toBe('select(id, role, content, created_at, sender_name) > eq(conversation_id, c1) > order(created_at, {"ascending":true}) > limit(300)')
   })
 })

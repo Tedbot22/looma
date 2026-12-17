@@ -25,6 +25,7 @@ const OrderConfirmation = lazyPage(() => import('./pages/OrderConfirmation'))
 const ContentPage = lazyPage(() => import('./pages/ContentPage'))
 const Contact = lazyPage(() => import('./pages/Contact'))
 const TodaysDeals = lazyPage(() => import('./pages/TodaysDeals'))
+const FlashSale = lazyPage(() => import('./pages/FlashSale'))
 const Recommended = lazyPage(() => import('./pages/Recommended'))
 const Reviews = lazyPage(() => import('./pages/Reviews'))
 const SubmitReview = lazyPage(() => import('./pages/SubmitReview'))
@@ -50,11 +51,19 @@ const AdminPaymentIssues = lazyPage(() => import('./pages/admin/AdminPaymentIssu
 const AdminSupport = lazyPage(() => import('./pages/admin/AdminSupport'))
 const AdminNotifications = lazyPage(() => import('./pages/admin/AdminNotifications'))
 const AdminJobs = lazyPage(() => import('./pages/admin/AdminJobs'))
+const AdminReturns = lazyPage(() => import('./pages/admin/AdminReturns'))
+const AdminReports = lazyPage(() => import('./pages/admin/AdminReports'))
+const AdminInventory = lazyPage(() => import('./pages/admin/AdminInventory'))
+const AdminGrowth = lazyPage(() => import('./pages/admin/AdminGrowth'))
+const AdminStaff = lazyPage(() => import('./pages/admin/AdminStaff'))
+const AdminService = lazyPage(() => import('./pages/admin/AdminService'))
+const AdminTeam = lazyPage(() => import('./pages/admin/AdminTeam'))
 const ComingSoon = lazyPage(() => import('./pages/ComingSoon'))
 const RiderDelivery = lazyPage(() => import('./pages/RiderDelivery'))
 import ScrollToTop from './components/ScrollToTop'
 import ErrorBoundary from './components/ErrorBoundary'
 import RouteSeo from './components/RouteSeo'
+import Analytics from './components/Analytics'
 
 function PageFallback() {
   const slow = useAfterDelay(8_000)
@@ -82,6 +91,7 @@ export default function App() {
     <BrowserRouter>
     <ScrollToTop />
     <RouteSeo />
+    <Analytics />
       {/* Each page is its own chunk, downloaded the first time it is visited. */}
       <ErrorBoundary variant="app">
       <Suspense fallback={<PageFallback />}>
@@ -114,6 +124,13 @@ export default function App() {
           <Route path="support" element={<AdminSupport />} />
           <Route path="notifications" element={<AdminNotifications />} />
           <Route path="health" element={<AdminJobs />} />
+          <Route path="returns" element={<AdminReturns />} />
+          <Route path="reports" element={<AdminReports />} />
+          <Route path="inventory" element={<AdminInventory />} />
+          <Route path="growth" element={<AdminGrowth />} />
+          <Route path="staff" element={<AdminStaff />} />
+          <Route path="service" element={<AdminService />} />
+          <Route path="team" element={<AdminTeam />} />
         </Route>
 
         {/* Rider delivery page: no login, no store header/footer. The secret link is the credential. */}
@@ -130,11 +147,13 @@ export default function App() {
           <Route path="/about" element={<ContentPage slug="about" />} />
           <Route path="/faq" element={<ContentPage slug="faq" accordion />} />
           <Route path="/privacy" element={<ContentPage slug="privacy" />} />
+          <Route path="/refund-policy" element={<ContentPage slug="refund-policy" />} />
           <Route path="/terms" element={<ContentPage slug="terms" />} />
           <Route path="/contact" element={<Contact />} />
 
           {/* The full lists behind the home page's "View all" buttons (open to everyone) */}
           <Route path="/todays-deals" element={<TodaysDeals />} />
+          <Route path="/flash-sale" element={<FlashSale />} />
           <Route path="/recommended" element={<Recommended />} />
           <Route path="/recently-viewed" element={<RecentlyViewed />} />
 

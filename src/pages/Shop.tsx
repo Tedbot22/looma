@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { NavLink, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { SlidersHorizontal, X } from 'lucide-react'
-import { fetchSearchCandidates, fetchShopPage, SEARCH_CANDIDATE_LIMIT, SHOP_PAGE_SIZE } from '../api/shop'
+import { fetchFilterOptions, fetchSearchCandidates, fetchShopPage, SEARCH_CANDIDATE_LIMIT, SHOP_PAGE_SIZE, type ShopSort } from '../api/shop'
+import { conditionLabel, sortSizes } from '../lib/conditions'
 import { formatNaira } from '../lib/format'
 import { searchProducts } from '../lib/search'
 import { pageTitle, useSeo } from '../lib/seo'
@@ -32,6 +33,14 @@ const QUICK_RANGES = [
   { label: 'Over ₦10,000', min: '10000', max: '' },
 ]
 
+const SORTS: { value: ShopSort; label: string }[] = [
+  { value: 'newest', label: 'Newest' },
+  { value: 'price_asc', label: 'Price: low to high' },
+  { value: 'price_desc', label: 'Price: high to low' },
+]
+
+const csv = (value: string | null): string[] => (value ?? '').split(',').map((v) => v.trim()).filter(Boolean)
+
 // "" -> no limit; a valid amount -> number; anything else -> null (ignored)
 const toNumber = (value: string): number | null => {
   if (value.trim() === '') return null
@@ -52,6 +61,44 @@ export default function Shop() {
   const minNum = toNumber(minParam)
   const maxNum = toNumber(maxParam)
   const hasPrice = minNum !== null || maxNum !== null
+  const sortParam = params.get('sort')
+  const chosenSort: ShopSort | null = SORTS.some((s) => s.value === sortParam) ? (sortParam as ShopSort) : null
+  // Browsing is newest first unless another order is chosen. A search keeps its best-match order until one is chosen.
+  const sort: ShopSort = chosenSort ?? 'newest'
+  const sizesParam = params.get('size') ?? ''
+  const colorsParam = params.get('color') ?? ''
+  const condParam = params.get('cond') ?? ''
+  const sizes = useMemo(() => csv(sizesParam), [sizesParam])
+  const colors = useMemo(() => csv(colorsParam), [colorsParam])
+  const conditions = useMemo(() => csv(condParam), [condParam])
+  const extraCount = sizes.length + colors.length + conditions.length
+  const hasExtra = extraCount > 0
+
+  // Adds or removes one value of a multi-choice filter (size, colour, condition) in the address.
+  function toggleParam(key: 'size' | 'color' | 'cond', value: string) {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        const current = csv(next.get(key))
+        const updated = current.includes(value) ? current.filter((v) => v !== value) : [...current, value]
+        if (updated.length > 0) next.set(key, updated.join(','))
+        else next.delete(key)
+        return next
+      },
+      { replace: true }
+    )
+  }
+
+  function setSort(value: ShopSort) {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.set('sort', value)
+        return next
+      },
+      { replace: true }
+    )
+  }
 
   // A new random number every time the shop page opens. The database uses it for the shuffle, so the
   // order stays the same from one page of results to the next.
@@ -102,12 +149,22 @@ export default function Shop() {
 
   const term = q.replace(/\s+/g, ' ').trim()
   const searching = term !== ''
-  const filters = useMemo(() => ({ categoryId: categoryId ?? null, min: minNum, max: maxNum }), [categoryId, minNum, maxNum])
+  const filters = useMemo(
+    () => ({ categoryId: categoryId ?? null, min: minNum, max: maxNum, sizes, colors, conditions, sort }),
+    [categoryId, minNum, maxNum, sizes, colors, conditions, sort]
+  )
+  const extraKey = [sort, sizesParam, colorsParam, condParam].join('|')
+
+  const options = useQuery({
+    queryKey: queryKeys.products.filterOptions(categoryId ?? null),
+    queryFn: () => fetchFilterOptions(categoryId ?? null),
+    staleTime: 5 * 60_000,
+  })
 
   // BROWSING (no search words): the database sends one page at a time, in the shop's usual shuffled order
   // (newer and discounted items nudged up). More pages load as you scroll.
   const browse = useInfiniteQuery({
-    queryKey: queryKeys.products.shop(categoryId ?? null, minNum, maxNum, shuffleSeed),
+    queryKey: queryKeys.products.shop(categoryId ?? null, minNum, maxNum, shuffleSeed, extraKey),
     enabled: !searching,
     initialPageParam: 0,
     placeholderData: keepPreviousData, // keep showing the last results while new ones load
@@ -129,10 +186,26 @@ export default function Shop() {
     queryFn: () => fetchSearchCandidates(term, filters),
   })
   // Ranking 120 items is quick, and the words of each item are remembered by searchProducts() itself.
-  const ranked = candidates.data ? searchProducts(candidates.data, term).map((h) => h.item) : undefined
+  const ranked = useMemo(() => {
+    if (!candidates.data) return undefined
+    let list = searchProducts(candidates.data, term).map((h) => h.item)
+    const has = (values: string[], pick: (v: { size: string | null; color: string | null }) => string | null, p: (typeof list)[number]) =>
+      values.length === 0 ||
+      p.product_variants.some((v) => v.is_active && values.some((x) => x.toLowerCase() === (pick(v) ?? '').toLowerCase()))
+    list = list.filter(
+      (p) =>
+        has(sizes, (v) => v.size, p) &&
+        has(colors, (v) => v.color, p) &&
+        (conditions.length === 0 || (!!p.condition && conditions.includes(p.condition)))
+    )
+    if (chosenSort === 'price_asc') list = [...list].sort((a, b) => a.price - b.price)
+    else if (chosenSort === 'price_desc') list = [...list].sort((a, b) => b.price - a.price)
+    else if (chosenSort === 'newest') list = [...list].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
+    return list
+  }, [candidates.data, term, sizes, colors, conditions, chosenSort])
 
   // How many ranked search results are on screen. It starts again whenever the search or filters change.
-  const resetKey = [term, categoryId ?? '', minNum, maxNum].join('|')
+  const resetKey = [term, categoryId ?? '', minNum, maxNum, extraKey].join('|')
   const [shownState, setShownState] = useState({ key: resetKey, count: SHOP_PAGE_SIZE })
   const shown = shownState.key === resetKey ? shownState.count : SHOP_PAGE_SIZE
 
@@ -172,7 +245,7 @@ export default function Shop() {
     return () => observer.disconnect()
   })
 
-  const filtering = term !== '' || hasPrice
+  const filtering = term !== '' || hasPrice || hasExtra
 
   // A category page gets its own title for Google (the plain /shop page is handled in RouteSeo).
   const category = categoryId ? categories?.find((c) => c.id === categoryId) : undefined
@@ -200,6 +273,24 @@ export default function Shop() {
       <div className="mb-5 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">{term ? `Results for “${q.trim()}”` : (category?.name ?? 'All items')}</h1>
 
+        <div className="flex shrink-0 items-center gap-2">
+        <select
+          aria-label="Sort by"
+          value={term !== '' && !chosenSort ? '' : sort}
+          onChange={(e) => setSort(e.target.value as ShopSort)}
+          className="rounded-full border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 outline-none hover:border-brand focus:border-brand"
+        >
+          {term !== '' && !chosenSort && (
+            <option value="" disabled>
+              Best match
+            </option>
+          )}
+          {SORTS.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
+          ))}
+        </select>
         <button
           type="button"
           onClick={() => {
@@ -210,17 +301,33 @@ export default function Shop() {
           }}
           aria-expanded={panelOpen}
           className={`flex shrink-0 items-center gap-2 rounded-full border px-5 py-2 text-sm font-medium ${
-            hasPrice || panelOpen ? 'border-brand text-brand' : 'border-gray-200 text-gray-600 hover:border-brand'
+            hasPrice || hasExtra || panelOpen ? 'border-brand text-brand' : 'border-gray-200 text-gray-600 hover:border-brand'
           }`}
         >
           <SlidersHorizontal size={16} />
           Filter
-          {hasPrice && <span className="h-2 w-2 rounded-full bg-brand" aria-label="Filter active" />}
+          {(hasPrice || hasExtra) && <span className="h-2 w-2 rounded-full bg-brand" aria-label="Filter active" />}
         </button>
+        </div>
       </div>
 
       {panelOpen && (
         <div className="mb-5 max-w-xl rounded-xl border border-gray-200 bg-white p-5">
+          {options.data && options.data.sizes.length > 0 && (
+            <OptionGroup title="Size" values={sortSizes(options.data.sizes)} selected={sizes} onToggle={(v) => toggleParam('size', v)} />
+          )}
+          {options.data && options.data.colors.length > 0 && (
+            <OptionGroup title="Colour" values={options.data.colors} selected={colors} onToggle={(v) => toggleParam('color', v)} />
+          )}
+          {options.data && options.data.conditions.length > 0 && (
+            <OptionGroup
+              title="Condition"
+              values={options.data.conditions}
+              label={conditionLabel}
+              selected={conditions}
+              onToggle={(v) => toggleParam('cond', v)}
+            />
+          )}
           <p className="mb-3 text-sm font-semibold">Price (₦)</p>
 
           <div className="grid grid-cols-2 gap-3">
@@ -312,6 +419,18 @@ export default function Shop() {
               </button>
             </span>
           )}
+          {[
+            ...sizes.map((v) => ['size', v, `Size ${v}`] as const),
+            ...colors.map((v) => ['color', v, v] as const),
+            ...conditions.map((v) => ['cond', v, conditionLabel(v)] as const),
+          ].map(([key, value, label]) => (
+            <span key={`${key}-${value}`} className="flex items-center gap-1 rounded-full bg-gray-100 py-1 pl-3 pr-2 text-gray-700">
+              {label}
+              <button type="button" aria-label={`Remove ${label}`} onClick={() => toggleParam(key, value)} className="rounded-full p-0.5 text-gray-400 hover:text-gray-800">
+                <X size={14} />
+              </button>
+            </span>
+          ))}
           <button type="button" onClick={clearAll} className="font-medium text-brand underline">
             Clear search and filters
           </button>
@@ -372,6 +491,45 @@ export default function Shop() {
           Showing the best matches. Add another word to narrow the search.
         </p>
       )}
+    </div>
+  )
+}
+
+// A row of toggle chips for one filter (size, colour or condition).
+function OptionGroup({
+  title,
+  values,
+  selected,
+  onToggle,
+  label = (v: string) => v,
+}: {
+  title: string
+  values: string[]
+  selected: string[]
+  onToggle: (value: string) => void
+  label?: (value: string) => string
+}) {
+  return (
+    <div className="mb-4">
+      <p className="mb-2 text-sm font-semibold">{title}</p>
+      <div className="flex flex-wrap gap-2">
+        {values.map((v) => {
+          const on = selected.includes(v)
+          return (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onToggle(v)}
+              className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                on ? 'border-brand bg-brand text-white' : 'border-gray-200 text-gray-600 hover:border-brand hover:text-brand'
+              }`}
+            >
+              {label(v)}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }

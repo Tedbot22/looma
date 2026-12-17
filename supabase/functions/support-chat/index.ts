@@ -71,15 +71,22 @@ async function loadHistory(conversationId: string) {
 // Everything the browser needs to draw the chat.
 async function snapshot(conversationId: string) {
   const [{ data: conversation }, { data: messages }] = await Promise.all([
-    admin.from('support_conversations').select('id, status, summary, escalated_at').eq('id', conversationId).single(),
+    admin.from('support_conversations').select('id, status, summary, escalated_at, agent_id').eq('id', conversationId).single(),
     admin
       .from('support_messages')
-      .select('id, role, content, created_at')
+      .select('id, role, content, created_at, sender_name')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: true })
       .limit(200),
   ])
-  return { conversation, messages: messages ?? [] }
+  // Who the customer is talking to, once an agent has the chat (first name only).
+  let agentName: string | null = null
+  if (conversation?.agent_id) {
+    const { data: agent } = await admin.from('profiles').select('full_name').eq('id', conversation.agent_id).maybeSingle()
+    agentName = agent?.full_name?.trim().split(/\s+/)[0] || 'An agent'
+  }
+  const { agent_id: _agentId, ...publicConversation } = conversation ?? ({} as Record<string, unknown>)
+  return { conversation: { ...publicConversation, agent_name: agentName }, messages: messages ?? [] }
 }
 
 // ---------------------------------------------------------------------------
@@ -165,6 +172,29 @@ async function tellOwner(conversationId: string) {
   }
 }
 
+async function assignAgent(conversationId: string): Promise<string | null> {
+  const { data, error } = await admin.rpc('assign_support_agent', { p_conversation: conversationId })
+  if (error) {
+    console.error('assign_support_agent failed', error.message)
+    return null
+  }
+  return (data as string | null) ?? null
+}
+
+// A phone notification for the agent who now has the chat (and for nobody else).
+async function tellAgent(agentId: string, conversationId: string): Promise<boolean> {
+  const { error } = await admin.rpc('enqueue_job', {
+    p_kind: 'push.staff',
+    p_payload: { user_id: agentId, title: 'New customer chat', body: 'A customer is waiting for you in Customer service.', url: '/admin/service', ref: conversationId },
+    p_dedupe_key: `staff_chat:${conversationId}:${agentId}`,
+    p_run_at: new Date().toISOString(),
+    p_max_attempts: 3,
+    p_quiet_aware: false,
+  })
+  if (error) console.error('tellAgent failed', error.message)
+  return !error
+}
+
 // Marks the chat escalated (once), tells the customer what happens next, alerts the owner.
 async function escalate(chat, userId: string, reason: string, summary: string, orderNumber?: number) {
   let orderId: string | null = null
@@ -189,14 +219,20 @@ async function escalate(chat, userId: string, reason: string, summary: string, o
     .select('id')
   if (!claimed?.length) return null // already escalated
 
-  const customer = await getCustomer(userId)
-  const contact = customer.phone
-    ? `They'll contact you on WhatsApp on ${customer.phone}.`
-    : `We don't have a phone number on your account yet, so please add one under Account, then Edit profile, or message the store on WhatsApp from the Contact page.`
-  const handover = `I've passed this to the owner with a summary, so you won't need to repeat yourself. ${contact} You can keep adding details here in the meantime.`
+  // Hand the chat to a customer-service agent who is online and has the fewest open chats.
+  // If nobody is online it waits in the queue and the first agent to come online takes it.
+  const agentId = await assignAgent(chat.id)
+  let handover = `Your request has been forwarded to our Customer Care team, along with a summary of the details provided. You won’t need to repeat any information. A team member will respond to you here as soon as possible.
+
+In the meantime, feel free to share any additional details that may help us assist you better.`
+  if (agentId) {
+    const { data: agent } = await admin.from('profiles').select('full_name').eq('id', agentId).maybeSingle()
+    const first = agent?.full_name?.trim().split(/\s+/)[0] || 'An agent'
+    handover = `I've connected you with ${first} from customer care, who has the summary and will continue here. You won't need to repeat yourself.`
+  }
   await saveMessage(chat.id, 'assistant', handover)
 
-  const alerted = await tellOwner(chat.id)
+  const alerted = agentId ? await tellAgent(agentId, chat.id) : await tellOwner(chat.id)
   // If nobody could be alerted, allow the next message to try again.
   if (!alerted) await admin.from('support_conversations').update({ owner_alerted_at: null }).eq('id', chat.id)
   return handover
@@ -425,11 +461,18 @@ Deno.serve(async (req) => {
 
   // ----- Already with the owner: keep the customer's extra details, ping the owner sparingly -----
   if (chat.status === 'escalated') {
-    const last = chat.owner_alerted_at ? new Date(chat.owner_alerted_at).getTime() : 0
-    if (Date.now() - last > REALERT_AFTER_MS) {
-      await admin.from('support_conversations').update({ owner_alerted_at: new Date().toISOString() }).eq('id', chat.id)
-      const ok = await tellOwner(chat.id)
-      if (!ok) await admin.from('support_conversations').update({ owner_alerted_at: chat.owner_alerted_at }).eq('id', chat.id)
+    if (chat.agent_id) return json(await snapshot(chat.id)) // the agent sees new messages in their panel
+    // Nobody has this chat yet: an agent may have come online since, otherwise ping the owner sparingly.
+    const agentId = await assignAgent(chat.id)
+    if (agentId) {
+      await tellAgent(agentId, chat.id)
+    } else {
+      const last = chat.owner_alerted_at ? new Date(chat.owner_alerted_at).getTime() : 0
+      if (Date.now() - last > REALERT_AFTER_MS) {
+        await admin.from('support_conversations').update({ owner_alerted_at: new Date().toISOString() }).eq('id', chat.id)
+        const ok = await tellOwner(chat.id)
+        if (!ok) await admin.from('support_conversations').update({ owner_alerted_at: chat.owner_alerted_at }).eq('id', chat.id)
+      }
     }
     return json(await snapshot(chat.id))
   }

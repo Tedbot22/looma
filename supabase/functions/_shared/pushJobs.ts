@@ -14,6 +14,7 @@
 //     phone replaces the first notification with the second rather than showing two.
 
 import type { Handler, Job, Outcome } from './jobRunner.ts'
+import { EMAIL_KINDS } from './email.ts'
 
 export interface PushPayload {
   title: string
@@ -42,6 +43,7 @@ export interface PushDb {
   deleteSubscription(id: string): Promise<void>
   logSent(userId: string, kind: string, ref: string): Promise<void>
   ownerDevices(): Promise<{ id: string; token: string }[]>
+  staffDevices?(userId: string): Promise<{ id: string; token: string }[]> // one staff member's saved devices
   deleteOwnerDevice(id: string): Promise<void>
   waitingOrders(ids: string[]): Promise<WaitingOrder[]> // those still "placed" and not yet reminded about
   customerNames(userIds: string[]): Promise<Record<string, string | null>>
@@ -52,6 +54,8 @@ export interface PushDeps {
   db: PushDb
   send(subscription: unknown, payload: PushPayload, options: SendOptions): Promise<void> // throws on refusal
   sendEmail?(subject: string, html: string): Promise<boolean>
+  // Emails a customer (looks up their address, skips if the same email went out before). Never throws.
+  sendCustomerEmail?(email: { userId: string; kind: string; ref: string; title: string; body: string; url: string }): Promise<'sent' | 'skipped'>
   siteUrl?: string
   now?: () => number
   log?: (message: string) => void
@@ -59,7 +63,10 @@ export interface PushDeps {
 
 /* ------------------------------ message wording ------------------------------ */
 
-export type CustomerKind = 'cart_1' | 'cart_2' | 'inactive' | 'promo'
+export type CustomerKind = 'cart_1' | 'cart_2' | 'inactive' | 'promo' | 'stock_back' | 'campaign' | 'return_update' | 'agent_reply'
+
+// Kinds whose wording comes from the job itself (title and body are in the payload).
+const WRITTEN_KINDS: readonly string[] = ['promo', 'stock_back', 'campaign', 'return_update', 'agent_reply']
 
 export interface CustomerPayload {
   userId: string
@@ -72,9 +79,10 @@ export interface CustomerPayload {
   title: string
   body: string
   url: string
+  email?: boolean // also send an email (campaigns only when the owner asked for it)
 }
 
-const KINDS: readonly string[] = ['cart_1', 'cart_2', 'inactive', 'promo']
+const KINDS: readonly string[] = ['cart_1', 'cart_2', 'inactive', 'promo', 'stock_back', 'campaign', 'return_update', 'agent_reply']
 const HOUR = 3600
 
 // Reads a job's payload. Null means it is malformed, which no retry can fix.
@@ -85,7 +93,7 @@ export function parseCustomerPayload(raw: Record<string, unknown>): CustomerPayl
   if (typeof userId !== 'string' || !userId) return null
   if (typeof kind !== 'string' || !KINDS.includes(kind)) return null
   if (typeof ref !== 'string' || !ref) return null
-  if (kind === 'promo' && (typeof raw.title !== 'string' || typeof raw.body !== 'string')) return null
+  if (WRITTEN_KINDS.includes(kind) && (typeof raw.title !== 'string' || typeof raw.body !== 'string')) return null
 
   const link = typeof raw.url === 'string' ? raw.url : '/'
   return {
@@ -99,6 +107,7 @@ export function parseCustomerPayload(raw: Record<string, unknown>): CustomerPayl
     title: typeof raw.title === 'string' ? raw.title : '',
     body: typeof raw.body === 'string' ? raw.body : '',
     url: link.startsWith('/') ? link : '/', // only links inside the store
+    email: raw.email === true,
   }
 }
 
@@ -140,6 +149,13 @@ export function customerMessage(p: CustomerPayload): { payload: PushPayload; ttl
       }
     case 'promo':
       return { payload: { title: p.title, body: p.body, tag: `promo-${p.ref}`, url: p.url }, ttl: 24 * HOUR }
+    case 'stock_back':
+    case 'campaign':
+    case 'return_update':
+      return { payload: { title: p.title, body: p.body, tag: `${p.kind}-${p.ref}`, url: p.url }, ttl: 24 * HOUR }
+    case 'agent_reply':
+      // One tag for the whole chat, so a new reply replaces the last one instead of stacking up. Stale after an hour.
+      return { payload: { title: p.title, body: p.body, tag: 'agent-reply', url: p.url }, ttl: HOUR }
   }
 }
 
@@ -172,10 +188,22 @@ function customerHandler(deps: PushDeps): Handler {
     // The customer may have carried on shopping, come back, or switched reminders off while this job waited.
     if (await deps.db.isStale(`push.customer`, job.payload)) return done({ skipped: 'stale' })
 
-    const devices = await deps.db.subscriptionsFor(p.userId)
-    if (devices.length === 0) return done({ skipped: 'no_device' })
-
     const { payload, ttl } = customerMessage(p)
+
+    // The email goes out first and on its own: a customer with no phone notifications still gets it, and a failed
+    // email never blocks or repeats the push. (The sender remembers what it has sent, so a retry cannot double it.)
+    let emailed = false
+    const wantsEmail = !!deps.sendCustomerEmail && EMAIL_KINDS.includes(p.kind) && (p.kind !== 'campaign' || p.email)
+    if (wantsEmail) {
+      try {
+        emailed = (await deps.sendCustomerEmail!({ userId: p.userId, kind: p.kind, ref: p.ref, title: payload.title, body: payload.body, url: payload.url })) === 'sent'
+      } catch (err) {
+        log(`job ${job.id}: email failed: ${reasonOf(err)}`)
+      }
+    }
+
+    const devices = await deps.db.subscriptionsFor(p.userId)
+    if (devices.length === 0) return done({ skipped: 'no_device', ...(emailed ? { emailed: true } : {}) })
     const reasons: string[] = []
     let delivered = 0
     let gone = 0
@@ -205,10 +233,10 @@ function customerHandler(deps: PushDeps): Handler {
         logged = false
         log(`job ${job.id}: sent, but could not record it in push_log: ${reasonOf(err)}`)
       }
-      return done({ delivered, ...(logged ? {} : { logged: false }) })
+      return done({ delivered, ...(emailed ? { emailed: true } : {}), ...(logged ? {} : { logged: false }) })
     }
 
-    if (reasons.length === 0) return done({ skipped: 'devices_gone', gone }) // every device had unsubscribed
+    if (reasons.length === 0) return done({ skipped: 'devices_gone', gone, ...(emailed ? { emailed: true } : {}) }) // every device had unsubscribed
     return { type: 'retry', error: `Push rejected: ${reasons[0]}` }
   }
 }
@@ -303,8 +331,48 @@ function ordersWaitingHandler(deps: PushDeps): Handler {
 
 /* --------------------------------- registry --------------------------------- */
 
+/* ---------------------------- push.staff ---------------------------- */
+
+// A notification for ONE staff member (a new chat or a task assigned to them), on the devices they saved in the admin area.
+// Payload: { user_id, title, body, url, ref }.
+function staffHandler(deps: PushDeps): Handler {
+  const log = deps.log ?? (() => {})
+  return async (job: Job): Promise<Outcome> => {
+    const { user_id, title, body, url, ref } = job.payload as Record<string, unknown>
+    if (typeof user_id !== 'string' || typeof title !== 'string' || typeof body !== 'string') {
+      return { type: 'dead', error: 'The staff notification is missing who it is for or its text.' }
+    }
+    if (!deps.db.staffDevices) return done({ skipped: 'not_supported' })
+    const devices = await deps.db.staffDevices(user_id)
+    if (devices.length === 0) return done({ skipped: 'no_device' })
+
+    const link = typeof url === 'string' && url.startsWith('/') ? url : '/admin'
+    const payload: PushPayload = { title, body: body.slice(0, 160), tag: `staff-${typeof ref === 'string' ? ref : job.id}`, url: link }
+    let pushed = 0
+    for (const device of devices) {
+      let token: unknown
+      try {
+        token = JSON.parse(device.token)
+      } catch {
+        continue
+      }
+      try {
+        await deps.send(token, payload, { ttl: 1 * HOUR, urgency: 'high' })
+        pushed++
+      } catch (err) {
+        log(`staff push rejected for job ${job.id}: ${reasonOf(err)}`)
+        if (isGone(err as SendError)) await deps.db.deleteOwnerDevice(device.id)
+      }
+    }
+    // Every device failed for a reason other than "gone": let the queue try again.
+    if (pushed === 0) return { type: 'retry', error: 'No staff device accepted the notification.' }
+    return done({ pushed })
+  }
+}
+
 export function createPushHandlers(deps: PushDeps): Record<string, Handler> {
   return {
+    'push.staff': staffHandler(deps),
     'push.customer': customerHandler(deps),
     'owner.orders_waiting': ordersWaitingHandler(deps),
   }

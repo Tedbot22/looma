@@ -1,4 +1,5 @@
 import type { ProductWithVariants } from '../lib/types'
+import { conditionHint, conditionLabel, parseMeasurements } from '../lib/conditions'
 
 // The "Product details" section at the bottom of a product page:
 // the owner's own bullet points, plus facts worked out from the product's data.
@@ -20,7 +21,10 @@ export default function ProductDetails({ product }: { product: ProductWithVarian
   const availability =
     totalStock === 0 ? 'Sold out' : totalStock === 1 ? 'Only 1 left' : totalStock <= 3 ? `Only ${totalStock} left` : 'In stock'
 
+  const measurements = parseMeasurements(product.measurements)
+
   const facts: [string, string][] = [
+    ['Condition', conditionLabel(product.condition)],
     ['Category', product.categories?.name ?? ''],
     ['Colours', colours.join(', ')],
     ['Sizes', sizes.join(', ')],
@@ -54,6 +58,21 @@ export default function ProductDetails({ product }: { product: ProductWithVarian
         </dl>
       </div>
 
+      {measurements.length > 0 && (
+        <div className="mt-8">
+          <h3 className="mb-3 text-sm font-semibold">Measurements</h3>
+          <dl className="max-w-md divide-y divide-gray-100 rounded-xl border border-gray-200 text-sm">
+            {measurements.map(([label, value], i) => (
+              <div key={i} className="flex justify-between gap-4 px-4 py-2.5">
+                <dt className="text-gray-500">{label}</dt>
+                <dd className="text-right font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-xs text-gray-400">Measured flat, so allow up to 2 cm either way.</p>
+        </div>
+      )}
+      {product.condition && <p className="mt-4 text-xs text-gray-500">{conditionLabel(product.condition)}: {conditionHint(product.condition)}.</p>}
     </section>
   )
 }

@@ -1,3 +1,4 @@
+import FlashSaleRow from '../components/FlashSaleRow'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -128,6 +129,8 @@ export default function Home() {
       </p>
 
       {bannersLoading ? <HeroSkeleton /> : banners && banners.length > 0 ? <HeroCarousel banners={banners} /> : null}
+
+      <FlashSaleRow />
 
       {/* Today's deals always sit above Recently viewed and Recommended. */}
       {(pool.isLoading || deals.length > 0) && (

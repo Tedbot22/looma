@@ -193,6 +193,11 @@ export default function Footer() {
             </Link>
           </li>
           <li>
+            <Link to="/refund-policy" className={linkClass}>
+              Refund Policy
+            </Link>
+          </li>
+          <li>
             <Link to="/terms" className={linkClass}>
               Terms and Conditions
             </Link>

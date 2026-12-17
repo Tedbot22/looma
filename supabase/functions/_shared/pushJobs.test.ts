@@ -290,3 +290,118 @@ describe('owner.orders_waiting', () => {
     }
   })
 })
+
+describe('push.customer: new kinds and email', () => {
+  function withEmail(devices: { id: string; subscription: unknown }[] = [{ id: 'd1', subscription: { endpoint: 'https://push/1' } }]) {
+    const base = setup({ devices })
+    const emails: { kind: string; ref: string; title: string }[] = []
+    const handlers = createPushHandlers({
+      db: {
+        isStale: async () => false,
+        subscriptionsFor: async () => devices,
+        deleteSubscription: async () => {},
+        logSent: async () => {},
+        ownerDevices: async () => [],
+        deleteOwnerDevice: async () => {},
+        waitingOrders: async () => [],
+        customerNames: async () => ({}),
+        markOrdersReminded: async () => {},
+      },
+      now: () => NOW,
+      send: async (to, payload, options) => void base.sent.push({ to, payload, options }),
+      sendCustomerEmail: async (e) => (emails.push(e), 'sent'),
+    })
+    return { handlers, emails, sent: base.sent }
+  }
+
+  const stockJob = (over: Record<string, unknown> = {}) =>
+    job({ user_id: 'u1', kind: 'stock_back', ref: 'p1', title: 'Back in stock', body: 'Denim Jacket is available again.', url: '/product/p1', email: true, ...over })
+
+  it('a back-in-stock job needs its own wording', () => {
+    expect(parseCustomerPayload({ user_id: 'u1', kind: 'stock_back', ref: 'p1' })).toBeNull()
+    expect(parseCustomerPayload({ user_id: 'u1', kind: 'return_update', ref: 'r1', title: 'T', body: 'B' })?.kind).toBe('return_update')
+  })
+
+  it('sends the push and the email', async () => {
+    const t = withEmail()
+    const out = await t.handlers['push.customer'](stockJob())
+    expect(out).toEqual({ type: 'done', result: { delivered: 1, emailed: true } })
+    expect(t.sent[0].payload).toMatchObject({ title: 'Back in stock', url: '/product/p1', tag: 'stock_back-p1' })
+    expect(t.emails).toEqual([{ userId: 'u1', kind: 'stock_back', ref: 'p1', title: 'Back in stock', body: 'Denim Jacket is available again.', url: '/product/p1' }])
+  })
+
+  it('still emails a customer who has no phone notifications', async () => {
+    const t = withEmail([])
+    const out = await t.handlers['push.customer'](stockJob())
+    expect(out).toEqual({ type: 'done', result: { skipped: 'no_device', emailed: true } })
+  })
+
+  it('emails abandoned-cart reminders with the cart wording', async () => {
+    const t = withEmail()
+    await t.handlers['push.customer'](cartJob({ kind: 'cart_2', item_count: 2 }))
+    expect(t.emails[0]).toMatchObject({ kind: 'cart_2', title: 'Your cart is still waiting', url: '/cart' })
+  })
+
+  it('a campaign is emailed only when the owner asked for it', async () => {
+    const t = withEmail()
+    await t.handlers['push.customer'](job({ user_id: 'u1', kind: 'campaign', ref: 'c1', title: 'Drop', body: 'New pieces', url: '/shop', email: false }))
+    expect(t.emails).toHaveLength(0)
+    await t.handlers['push.customer'](job({ user_id: 'u1', kind: 'campaign', ref: 'c1', title: 'Drop', body: 'New pieces', url: '/shop', email: true }))
+    expect(t.emails).toHaveLength(1)
+  })
+
+  it('never emails the "we miss you" nudge', async () => {
+    const t = withEmail()
+    await t.handlers['push.customer'](job({ user_id: 'u1', kind: 'inactive', ref: '2026-06-01T00:00:00Z', new_items: 2 }))
+    expect(t.emails).toHaveLength(0)
+  })
+})
+
+describe('push.staff and agent replies', () => {
+  const staffJob = (over: Record<string, unknown> = {}) => job({ user_id: 'staff1', title: 'New customer chat', body: 'A customer is waiting.', url: '/admin/service', ref: 'c1', ...over })
+
+  function staffSetup(devices: { id: string; token: string }[]) {
+    const sent: { to: unknown; payload: { title: string; url: string; tag: string } }[] = []
+    const gone: string[] = []
+    const handlers = createPushHandlers({
+      db: {
+        isStale: async () => false,
+        subscriptionsFor: async () => [],
+        deleteSubscription: async () => {},
+        logSent: async () => {},
+        ownerDevices: async () => [],
+        staffDevices: async (id) => (id === 'staff1' ? devices : []),
+        deleteOwnerDevice: async (id) => void gone.push(id),
+        waitingOrders: async () => [],
+        customerNames: async () => ({}),
+        markOrdersReminded: async () => {},
+      },
+      now: () => NOW,
+      send: async (to, payload) => void sent.push({ to, payload: payload as never }),
+    })
+    return { handlers, sent, gone }
+  }
+
+  it('sends to every saved device of that one staff member', async () => {
+    const t = staffSetup([{ id: 'd1', token: JSON.stringify({ endpoint: 'https://push/1' }) }, { id: 'd2', token: 'not json' }])
+    const out = await t.handlers['push.staff'](staffJob())
+    expect(out).toEqual({ type: 'done', result: { pushed: 1 } })
+    expect(t.sent[0].payload).toMatchObject({ title: 'New customer chat', url: '/admin/service', tag: 'staff-c1' })
+  })
+
+  it('skips quietly when the staff member has no device', async () => {
+    const t = staffSetup([])
+    expect(await t.handlers['push.staff'](staffJob())).toEqual({ type: 'done', result: { skipped: 'no_device' } })
+  })
+
+  it('refuses a link that leaves the admin area, and a job with no text', async () => {
+    const t = staffSetup([{ id: 'd1', token: JSON.stringify({ endpoint: 'https://push/1' }) }])
+    await t.handlers['push.staff'](staffJob({ url: 'https://evil.example' }))
+    expect(t.sent[0].payload.url).toBe('/admin')
+    expect((await t.handlers['push.staff'](job({ user_id: 'staff1' }))).type).toBe('dead')
+  })
+
+  it('an agent reply to a customer is a push with its own tag, and is not emailed', async () => {
+    expect(parseCustomerPayload({ user_id: 'u1', kind: 'agent_reply', ref: 'm1', title: 'Ada from customer care', body: 'Hello', url: '/?help=1' })?.kind).toBe('agent_reply')
+  })
+})

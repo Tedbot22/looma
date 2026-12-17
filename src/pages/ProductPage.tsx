@@ -1,10 +1,11 @@
+import { ProductSpecialBadge } from '../components/SpecialBadge'
+import { trackViewItem } from '../lib/analytics'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Heart, MessageCircle, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react'
+import { ArrowLeft, Heart, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { discountPercent, formatNaira } from '../lib/format'
-import { whatsappLink } from '../lib/whatsapp'
 import { absoluteUrl, pageTitle, tidy, useSeo } from '../lib/seo'
 import { STORE_NAME } from '../config'
 import { addRecentId } from '../lib/recentlyViewed'
@@ -18,6 +19,7 @@ import ProductDetails from '../components/ProductDetails'
 import YouMayAlsoLike from '../components/YouMayAlsoLike'
 import StoreReviewsLink from '../components/StoreReviewsLink'
 import ProductReviews from '../components/ProductReviews'
+import { AskAboutItem, SoldOutPanel } from '../components/ProductItemActions'
 import { ProductPageSkeleton } from '../components/Skeleton'
 import type { ProductVariant } from '../lib/types'
 import { fetchProduct } from '../api/catalog'
@@ -53,6 +55,12 @@ export default function ProductPage() {
   useEffect(() => {
     if (viewedId) addRecentId(viewedId)
   }, [viewedId])
+
+  const viewedName = product?.name
+  const viewedPrice = product?.price
+  useEffect(() => {
+    if (viewedId && viewedName && viewedPrice !== undefined) trackViewItem({ id: viewedId, name: viewedName, price: viewedPrice })
+  }, [viewedId, viewedName, viewedPrice])
 
   // Opening another product from the "You may also like" row: start at the top with a fresh selection.
   useEffect(() => {
@@ -171,11 +179,6 @@ export default function ProductPage() {
     setCartQuantity(active.id, inCart + 1)
   }
 
-  const contactMessage =
-    `Hi! I'm interested in "${product.name}"` +
-    (active ? ` (${variantLabel(active)})` : '') +
-    `\nProduct ID: ${product.id}\n${window.location.href}`
-
   return (
     <div className="mx-auto max-w-6xl">
       <Link to="/shop" className="mb-4 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-brand">
@@ -185,11 +188,12 @@ export default function ProductPage() {
       <div className="grid gap-5 sm:gap-8 md:grid-cols-2">
         {/* Gallery: a swipeable carousel */}
         <ImageCarousel images={product.images} alt={product.name} focus={active?.image}>
-          {percentOff && !soldOut && (
-            <span className="absolute left-3 top-3 rounded-full bg-sale px-3 py-1 text-sm font-semibold text-white">
-              -{percentOff}%
-            </span>
-          )}
+          <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
+            {percentOff && !soldOut && (
+              <span className="rounded-full bg-sale px-3 py-1 text-sm font-semibold text-white">-{percentOff}%</span>
+            )}
+            {!soldOut && <ProductSpecialBadge product={product} size="lg" />}
+          </div>
         </ImageCarousel>
 
         {/* Details */}
@@ -230,9 +234,7 @@ export default function ProductPage() {
           {/* Actions */}
           <div className="space-y-3 pt-2">
             {soldOut ? (
-              <p className="rounded-lg bg-gray-100 py-3 text-center font-semibold text-gray-500">
-                Sold out
-              </p>
+              <SoldOutPanel productId={product.id} />
             ) : (
               /* One row. Not in the cart: the button is full width and says "Add to cart". Once the item is
                  added, the - N + control slides in on the left and the same button narrows to "Go to cart". */
@@ -279,14 +281,7 @@ export default function ProductPage() {
               </div>
             )}
 
-            <a
-              href={whatsappLink(contactMessage)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 py-3 text-sm font-medium text-gray-700 hover:border-brand sm:text-base"
-            >
-              <MessageCircle size={18} /> Contact seller
-            </a>
+            <AskAboutItem productId={product.id} name={product.name} />
           </div>
         </div>
       </div>

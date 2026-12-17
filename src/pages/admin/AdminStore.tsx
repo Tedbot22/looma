@@ -96,7 +96,7 @@ function StoreInfoForm() {
 // ---------------------------------------------------------------------------
 type SitePage = EditableSitePage
 
-const PAGE_ORDER = ['about', 'faq', 'privacy', 'terms']
+const PAGE_ORDER = ['about', 'faq', 'privacy', 'refund-policy', 'terms']
 
 function PageEditor({ page }: { page: SitePage }) {
   const queryClient = useQueryClient()
@@ -105,7 +105,7 @@ function PageEditor({ page }: { page: SitePage }) {
   const [saving, setSaving] = useState(false)
 
   const changed = title !== page.title || content !== page.content
-  const legal = page.slug === 'privacy' || page.slug === 'terms'
+  const legal = page.slug === 'privacy' || page.slug === 'terms' || page.slug === 'refund-policy'
 
   async function save() {
     if (!title.trim() || !content.trim()) return toast.error('A page needs a title and some text.')

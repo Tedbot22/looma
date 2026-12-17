@@ -18,8 +18,9 @@ export const queryKeys = {
     root: () => ['products'] as const,
     pool: () => ['products', 'pool'] as const,
     recent: (ids: string[]) => ['products', 'recent', ids] as const,
-    shop: (categoryId: string | null, min: number | null, max: number | null, seed: number) =>
-      ['products', 'shop', categoryId ?? 'all', min, max, seed] as const,
+    shop: (categoryId: string | null, min: number | null, max: number | null, seed: number, extra = '') =>
+      ['products', 'shop', categoryId ?? 'all', min, max, seed, extra] as const,
+    filterOptions: (categoryId: string | null) => ['products', 'filter-options', categoryId ?? 'all'] as const,
     search: (term: string, categoryId: string | null, min: number | null, max: number | null) =>
       ['products', 'search', term, categoryId ?? 'all', min, max] as const,
     suggest: (term: string) => ['products', 'suggest', term] as const,

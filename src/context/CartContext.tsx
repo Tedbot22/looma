@@ -1,3 +1,4 @@
+import { trackAddToCart } from '../lib/analytics'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -101,6 +102,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       loading,
 
       addItem: (item, quantity = 1) => {
+        trackAddToCart({ id: item.productId, name: item.name, price: item.price, quantity })
         const existing = items.find((i) => i.variantId === item.variantId)
         // Same variant already in the cart: increase quantity, but never past stock.
         const newQty = Math.min((existing?.quantity ?? 0) + quantity, item.maxStock)

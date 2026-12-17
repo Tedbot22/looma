@@ -1,3 +1,8 @@
+import { trackPurchase } from '../lib/analytics'
+import OrderActions from '../components/OrderActions'
+import ReturnTimeline from '../components/ReturnTimeline'
+import { fetchMyReturns, fetchReturnEvents, isOpenReturn } from '../api/returns'
+import { useAppSettings } from '../hooks/useAppSettings'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { OrderSkeleton } from '../components/Skeleton'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -63,6 +68,33 @@ export default function OrderConfirmation() {
     // While we wait for a payment to be confirmed, check every few seconds.
     refetchInterval: (query) => (query.state.data?.status === 'pending_payment' ? 4000 : false),
   })
+
+  // Return window and any request already sent for this order (used by the buttons on a delivered order).
+  const { data: appSettings } = useAppSettings()
+  const returnWindow = Number(appSettings?.return_window_days) > 0 ? Number(appSettings?.return_window_days) : undefined
+  const { data: myReturns } = useQuery({ queryKey: ['my-returns'], queryFn: fetchMyReturns, enabled: !!order && order.status === 'delivered',
+    refetchInterval: (q) => (q.state.data?.some((r) => isOpenReturn(r.status)) ? 15_000 : false),
+  })
+
+  // The return for this order (if any) and its steps. They are checked every 15 seconds while the return is open.
+  const thisReturn = myReturns?.find((r) => r.order_id === order?.id)
+  const { data: returnEvents = [] } = useQuery({
+    queryKey: ['return-events', orderId],
+    queryFn: () => fetchReturnEvents(orderId!),
+    enabled: !!orderId && !!thisReturn,
+    refetchInterval: thisReturn && isOpenReturn(thisReturn.status) ? 15_000 : false,
+  })
+
+  // One "purchase" event per paid order (remembered per browser tab, so a refresh does not count it twice).
+  const paidOrderId = order && order.status !== 'pending_payment' && order.status !== 'cancelled' ? order.id : null
+  const paidTotal = order?.total
+  useEffect(() => {
+    if (!paidOrderId || paidTotal === undefined || !justOrdered && !cameFromPaystack.current) return
+    const key = `tracked-purchase-${paidOrderId}`
+    if (sessionStorage.getItem(key)) return
+    sessionStorage.setItem(key, '1')
+    trackPurchase(paidOrderId, paidTotal)
+  }, [paidOrderId, paidTotal, justOrdered])
 
   const { data: events = [] } = useQuery({
     queryKey: queryKeys.orders.events(orderId),
@@ -325,6 +357,18 @@ export default function OrderConfirmation() {
       {/* Once delivered (the QR block above is gone by then): invite a voluntary review */}
       {order.status === 'delivered' && (
         <div className="mt-6">
+          <OrderActions
+            orderId={order.id}
+            orderNumber={order.order_number}
+            deliveredAt={events.filter((e) => e.status === 'delivered').map((e) => e.created_at).sort().pop()}
+            windowDays={returnWindow}
+            request={myReturns?.find((r) => r.order_id === order.id)}
+          />
+        </div>
+      )}
+
+      {order.status === 'delivered' && (
+        <div className="mt-6">
           <OrderReviewSection orderId={order.id} orderNumber={order.order_number} />
         </div>
       )}
@@ -340,6 +384,11 @@ export default function OrderConfirmation() {
       <section className="mt-8">
         <h2 className="mb-4 font-semibold">Tracking</h2>
         <OrderTimeline events={events} status={order.status} />
+        {thisReturn && (
+          <div className="mt-6 border-t border-gray-100 pt-5">
+            <ReturnTimeline request={thisReturn} events={returnEvents} />
+          </div>
+        )}
       </section>
 
       {/* Details */}

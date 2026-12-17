@@ -12,6 +12,7 @@
 // (--no-verify-jwt because the webhook has no user login. We check access ourselves below.)
 // Uses the same secrets as notify-order: VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, WEBHOOK_SECRET.
 //@ts-nocheck
+import { renderEmail, sendViaResend } from '../_shared/email.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
@@ -117,6 +118,30 @@ function messageFor(rec: any, old: any): { title: string; body: string } | null 
   return null
 }
 
+// deno-lint-ignore no-explicit-any
+async function emailOrderUpdate(rec: any, msg: { title: string; body: string }): Promise<boolean> {
+  const cfg = { apiKey: Deno.env.get('RESEND_API_KEY'), from: Deno.env.get('EMAIL_FROM') }
+  if (!cfg.apiKey || !cfg.from) return false
+  // One email per order status, however many times the webhook fires.
+  const ref = `${rec.id}:${rec.status}${rec.refund_status ? ':' + rec.refund_status : ''}`
+  const claim = await supabase.from('email_log').insert({ user_id: rec.user_id, kind: 'order_update', ref })
+  if (claim.error) return false
+  const { data } = await supabase.auth.admin.getUserById(rec.user_id)
+  const to = data?.user?.email
+  const mail = renderEmail({
+    storeName: Deno.env.get('STORE_NAME') ?? 'Looma',
+    siteUrl: Deno.env.get('SITE_URL') ?? '',
+    title: msg.title,
+    body: msg.body,
+    url: `/order/${rec.id}`,
+    button: 'Track my order',
+    footer: `You are receiving this because you placed an order at ${Deno.env.get('STORE_NAME') ?? 'Looma'}.`,
+  })
+  const ok = to ? await sendViaResend(cfg, to, mail, undefined, (m) => console.error(m)) : false
+  if (!ok) await supabase.from('email_log').delete().eq('user_id', rec.user_id).eq('kind', 'order_update').eq('ref', ref)
+  return ok
+}
+
 async function handleWebhook(body: Record<string, unknown>): Promise<Response> {
   if (body.table !== 'orders' || body.type !== 'UPDATE') return json({ skipped: 'not an order update' })
 
@@ -129,11 +154,15 @@ async function handleWebhook(body: Record<string, unknown>): Promise<Response> {
   const msg = messageFor(rec, old)
   if (!msg) return json({ skipped: 'nothing to announce' })
 
+  // The same update also goes out by email (order placed/confirmed, on the way, delivered, cancelled, refunded).
+  // It is a service message, so it is not affected by the offers switch. Needs EMAIL_FROM and RESEND_API_KEY.
+  const emailed = await emailOrderUpdate(rec, msg)
+
   const { data: subs } = await supabase
     .from('customer_push_subscriptions')
     .select('id, subscription')
     .eq('user_id', rec.user_id)
-  if (!subs || subs.length === 0) return json({ sent: 0, registered: 0 })
+  if (!subs || subs.length === 0) return json({ sent: 0, registered: 0, emailed })
 
   const { sent, errors } = await pushTo(subs, {
     ...msg,
@@ -141,7 +170,7 @@ async function handleWebhook(body: Record<string, unknown>): Promise<Response> {
     url: `/order/${rec.id}`,
   })
   if (errors.length > 0) console.error('Customer push errors:', errors)
-  return json({ sent, registered: subs.length })
+  return json({ sent, registered: subs.length, emailed })
 }
 
 async function handleTest(authHeader: string | null): Promise<Response> {

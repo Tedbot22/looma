@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import RouteErrorBoundary from '../../components/RouteErrorBoundary'
-import { Activity, Bell, ExternalLink, Image as ImageIcon, LayoutDashboard, Menu, MessageCircle, Package, ReceiptText, Settings, ShoppingBag, Star, Tag, Ticket, Truck, type LucideIcon, Users, Wallet, X } from 'lucide-react'
+import { Activity, BarChart3, Bell, Boxes, Gauge, Headset, Megaphone, ShieldCheck, Undo2, ExternalLink, Image as ImageIcon, LayoutDashboard, Menu, MessageCircle, Package, ReceiptText, Settings, ShoppingBag, Star, Tag, Ticket, Truck, type LucideIcon, Users, Wallet, X } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { countNewOrders, countOpenPaymentIssues, countWaitingSupport } from '../../api/adminOrders'
 import { queryKeys } from '../../api/queryKeys'
 import { STORE_NAME } from '../../config'
 import PushToggle from './PushToggle'
+import { useProfile } from '../../hooks/useProfile'
+import { canAccess, homeFor, roleOf } from '../../lib/roles'
+import { countOpenReturns } from '../../api/returns'
+import { fetchQueueCounts } from '../../api/support'
 
 interface NavItem {
   to: string
@@ -19,6 +23,24 @@ interface NavItem {
 export default function AdminLayout() {
   const [open, setOpen] = useState(false)
   const location = useLocation()
+
+  // What this staff member may open. Pages outside their role are hidden from the menu and bounce to their home page.
+  const { data: profile } = useProfile()
+  const role = roleOf(profile)
+
+  const { data: openReturns } = useQuery({
+    queryKey: ['admin-open-returns'],
+    queryFn: countOpenReturns,
+    refetchInterval: 60_000,
+    enabled: canAccess(role, '/admin/returns'),
+  })
+
+  const { data: queue } = useQuery({
+    queryKey: ['service-counts'],
+    queryFn: fetchQueueCounts,
+    refetchInterval: 15_000,
+    enabled: canAccess(role, '/admin/service'),
+  })
 
   // The mobile menu closes itself after you pick a page.
   useEffect(() => setOpen(false), [location.pathname])
@@ -52,12 +74,17 @@ export default function AdminLayout() {
         { to: '/admin/orders', label: 'Orders', icon: ReceiptText, badge: newOrders ?? 0 },
         { to: '/admin/payments', label: 'Payments', icon: Wallet, badge: openIssues ?? 0 },
         { to: '/admin/vouchers', label: 'Vouchers', icon: Ticket },
+        { to: '/admin/service', label: 'Customer service', icon: Headset, badge: role === 'customer_service' ? (queue?.mine ?? 0) + (queue?.waiting ?? 0) : (queue?.waiting ?? 0) },
+        { to: '/admin/returns', label: 'Returns', icon: Undo2, badge: openReturns ?? 0 },
+        { to: '/admin/team', label: 'Team', icon: Gauge },
+        { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
       ],
     },
     {
       title: 'Catalog',
       items: [
         { to: '/admin/products', label: 'Products', icon: Package },
+        { to: '/admin/inventory', label: 'Inventory', icon: Boxes },
         { to: '/admin/categories', label: 'Categories', icon: Tag },
         { to: '/admin/banners', label: 'Banners', icon: ImageIcon },
       ],
@@ -68,6 +95,7 @@ export default function AdminLayout() {
         { to: '/admin/customers', label: 'Customers', icon: Users },
         { to: '/admin/reviews', label: 'Reviews', icon: Star },
         { to: '/admin/support', label: 'Support', icon: MessageCircle, badge: waiting ?? 0 },
+        { to: '/admin/growth', label: 'Growth', icon: Megaphone },
         { to: '/admin/notifications', label: 'Notifications', icon: Bell },
       ],
     },
@@ -77,9 +105,14 @@ export default function AdminLayout() {
         { to: '/admin/delivery', label: 'Delivery', icon: Truck },
         { to: '/admin/store', label: 'Store', icon: Settings },
         { to: '/admin/health', label: 'Reminders', icon: Activity },
+        { to: '/admin/staff', label: 'Staff', icon: ShieldCheck },
       ],
     },
   ]
+
+  const visibleGroups = groups
+    .map((g) => ({ ...g, items: g.items.filter((i) => canAccess(role, i.to)) }))
+    .filter((g) => g.items.length > 0)
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${
@@ -88,7 +121,7 @@ export default function AdminLayout() {
 
   const menu = (
     <nav aria-label="Admin" className="space-y-5">
-      {groups.map((g) => (
+      {visibleGroups.map((g) => (
         <div key={g.title}>
           <p className="mb-1 px-3 text-xs font-medium text-gray-500">{g.title}</p>
           <ul className="space-y-0.5">
@@ -114,6 +147,9 @@ export default function AdminLayout() {
       <ShoppingBag size={18} /> View store <ExternalLink size={13} />
     </Link>
   )
+
+  // Wait for the profile so a staff member is never bounced by mistake while it loads.
+  if (profile && !canAccess(role, location.pathname)) return <Navigate to={homeFor(role)} replace />
 
   return (
     <div className="min-h-screen bg-gray-50 lg:flex">

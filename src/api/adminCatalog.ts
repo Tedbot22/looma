@@ -114,8 +114,23 @@ export interface ProductPayload {
   compare_at_price: number | null
   images: string[]
   size_guide: string | null
+  condition?: string | null
+  measurements?: string | null
   is_active: boolean
 }
+
+// What the owner paid for an item. Kept in its own table that only owners and managers can read.
+export async function fetchProductCost(productId: string): Promise<number | null> {
+  const row = await unwrap<{ cost_price: number } | null>(
+    supabase.from('product_costs').select('cost_price').eq('product_id', productId).maybeSingle()
+  )
+  return row ? Number(row.cost_price) : null
+}
+
+export const saveProductCost = (productId: string, cost: number | null) =>
+  cost === null
+    ? run(supabase.from('product_costs').delete().eq('product_id', productId))
+    : run(supabase.from('product_costs').upsert({ product_id: productId, cost_price: cost }, { onConflict: 'product_id' }))
 
 export const updateProduct = (id: string, payload: ProductPayload) =>
   run(supabase.from('products').update(payload).eq('id', id))

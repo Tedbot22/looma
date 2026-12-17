@@ -167,7 +167,7 @@ export default function HeaderSearch({ className = '' }: { className?: string })
         aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `search-option-${active}` : undefined}
         autoComplete="off"
-        placeholder="Search thrift, bags, perfumes…"
+        placeholder="Search on Looma"
         aria-label="Search for items"
         className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-10 text-sm outline-none focus:border-brand focus:bg-white"
       />

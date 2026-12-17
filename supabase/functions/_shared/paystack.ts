@@ -414,7 +414,11 @@ export async function verifyAndMarkPaid(orderId: string, reference: string): Pro
   }
 
   const { data: marked } = await admin.rpc('mark_order_paid', { p_order_id: orderId, p_reference: reference })
-  if (marked) return { status: 'paid' }
+  if (marked) {
+    // Paystack's own number for this payment, so staff can jump straight to it in the Paystack dashboard to refund.
+    if (typeof tx.id === 'number') await admin.from('orders').update({ paystack_transaction_id: tx.id }).eq('id', orderId)
+    return { status: 'paid' }
+  }
 
   // Not marked: either someone else already did it, or the order was cancelled / the stock hold expired.
   const { data: fresh } = await admin.from('orders').select('status, payment_status, payment_reference').eq('id', orderId).single()

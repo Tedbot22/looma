@@ -58,6 +58,9 @@ export interface Product {
   is_active: boolean
   // Which size chart the product page offers. null = work it out from the category name.
   size_guide?: 'clothing' | 'shoes' | 'none' | null
+  condition?: 'new_with_tags' | 'like_new' | 'good' | 'fair' | null
+  measurements?: string | null // one per line, like "Chest: 52 cm"
+  sold_out_at?: string | null // when the last unit sold (null while in stock)
   created_at: string
 }
 

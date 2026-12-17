@@ -3,13 +3,15 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ImagePlus, Plus, Star, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { createProduct, createVariant, removeVariantOrHide, updateProduct, updateVariant } from '../../api/adminCatalog'
+import { fetchProductCost, saveProductCost, createProduct, createVariant, removeVariantOrHide, updateProduct, updateVariant } from '../../api/adminCatalog'
 import { fetchCategories } from '../../api/catalog'
 import { invalidateAll, queryKeys } from '../../api/queryKeys'
 import { uploadProductImage } from '../../api/storage'
 import { PRODUCT_PHOTO_HINT } from '../../lib/layout'
 import type { Product, ProductVariant } from '../../lib/types'
 import { MAX_PRODUCT_IMAGES } from '../../lib/productLimits'
+import { CONDITIONS } from '../../lib/conditions'
+import { useProfile } from '../../hooks/useProfile'
 
 interface Props {
   // Present when editing; absent when adding a new product.
@@ -89,6 +91,17 @@ export default function ProductForm({ initial }: Props) {
   )
   const [images, setImages] = useState<string[]>(initial?.product.images ?? [])
   const [sizeGuide, setSizeGuide] = useState<string>(initial?.product.size_guide ?? '') // '' = automatic
+  const [condition, setCondition] = useState<string>(initial?.product.condition ?? '')
+  const [measurements, setMeasurements] = useState(initial?.product.measurements ?? '')
+  const [costInput, setCostInput] = useState<string | null>(null) // null = not touched, so nothing is saved
+  const { data: me } = useProfile()
+  const canSeeCost = me?.staff_role === 'owner' || me?.staff_role === 'manager'
+  const productIdForCost = initial?.product.id
+  const { data: savedCost } = useQuery({
+    queryKey: ['product-cost', productIdForCost],
+    queryFn: () => fetchProductCost(productIdForCost!),
+    enabled: !!productIdForCost && canSeeCost,
+  })
   const [isActive, setIsActive] = useState(initial?.product.is_active ?? true)
   const [groups, setGroups] = useState<ColorGroup[]>(() => (initial ? groupVariants(initial.variants) : [newGroup()]))
   // Saved variants the admin removed in this session; they are deleted (or hidden) on save.
@@ -210,6 +223,8 @@ export default function ProductForm({ initial }: Props) {
         compare_at_price: compareAt ? Number(compareAt) : null,
         images,
         size_guide: sizeGuide || null,
+        condition: condition || null,
+        measurements: measurements.trim() || null,
         is_active: isActive,
       }
 
@@ -217,6 +232,11 @@ export default function ProductForm({ initial }: Props) {
         await updateProduct(productId, payload)
       } else {
         productId = await createProduct(payload)
+      }
+
+      if (canSeeCost && costInput !== null) {
+        const n = costInput.trim() === '' ? null : Number(costInput)
+        if (n === null || (Number.isFinite(n) && n >= 0)) await saveProductCost(productId!, n)
       }
 
       // Options removed in the form: delete them, or hide them if a past order uses them.
@@ -395,6 +415,31 @@ export default function ProductForm({ initial }: Props) {
               <option value="none">No size guide (perfumes, bags, accessories)</option>
             </select>
           </div>
+          <div>
+            <label className={labelClass}>Condition</label>
+            <select className={inputClass} value={condition} onChange={(e) => setCondition(e.target.value)}>
+              <option value="">Not stated</option>
+              {CONDITIONS.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label} ({c.hint.toLowerCase()})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className={labelClass}>
+              Measurements <span className="font-normal text-gray-400">(one per line, flat, in cm)</span>
+            </label>
+            <textarea
+              className={inputClass}
+              rows={4}
+              maxLength={600}
+              placeholder={'Chest: 52 cm\nLength: 68 cm\nSleeve: 22 cm'}
+              value={measurements}
+              onChange={(e) => setMeasurements(e.target.value)}
+            />
+            <p className="mt-1 text-xs text-gray-500">Shown in Product details. They cut returns because buyers can check the fit.</p>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Price (₦)</label>
@@ -419,6 +464,20 @@ export default function ProductForm({ initial }: Props) {
               />
             </div>
           </div>
+          {canSeeCost && (
+            <div>
+              <label className={labelClass}>
+                What you paid (₦) <span className="font-normal text-gray-400">private, used for profit reports</span>
+              </label>
+              <input
+                className={inputClass}
+                inputMode="decimal"
+                value={costInput ?? (savedCost != null ? String(savedCost) : '')}
+                onChange={(e) => setCostInput(e.target.value)}
+                placeholder="800"
+              />
+            </div>
+          )}
           <p className="-mt-2 text-xs text-gray-500">
             Fill in the original price to show a discount (₦2,000 crossed out, ₦1,500 now).
           </p>

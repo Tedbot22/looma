@@ -23,6 +23,7 @@
 // Uses the same secrets as notify-order: VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, WEBHOOK_SECRET,
 // plus the optional RESEND_API_KEY, OWNER_EMAIL, SITE_URL for the owner's email copy.
 //@ts-nocheck
+import { renderEmail, sendViaResend } from '../_shared/email.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { runJobs, type QueuePort } from '../_shared/jobRunner.ts'
 import { createPushHandlers, type PushDb } from '../_shared/pushJobs.ts'
@@ -321,6 +322,33 @@ async function runPromos(deadline: number, onlyId?: string): Promise<Record<stri
 // ---------------------------------------------------------------------------
 // 4. Orders waiting for the owner
 // ---------------------------------------------------------------------------
+// One email to a customer. The address comes from their login; email_log makes sure the same email (kind + what it is
+// about) is never sent twice, even if the job is retried. Skipped quietly until EMAIL_FROM and RESEND_API_KEY are set.
+async function sendCustomerEmail(e: { userId: string; kind: string; ref: string; title: string; body: string; url: string }): Promise<'sent' | 'skipped'> {
+  const cfg = { apiKey: Deno.env.get('RESEND_API_KEY'), from: Deno.env.get('EMAIL_FROM') }
+  if (!cfg.apiKey || !cfg.from) return 'skipped'
+
+  const claim = await supabase.from('email_log').insert({ user_id: e.userId, kind: e.kind, ref: e.ref })
+  if (claim.error) return 'skipped' // 23505: already sent. Anything else: try again with the next job run.
+
+  const { data } = await supabase.auth.admin.getUserById(e.userId)
+  const to = data?.user?.email
+  const mail = renderEmail({
+    storeName: Deno.env.get('STORE_NAME') ?? 'Looma',
+    siteUrl: Deno.env.get('SITE_URL') ?? '',
+    title: e.title,
+    body: e.body,
+    url: e.url,
+    button: e.kind.startsWith('cart') ? 'Back to my cart' : e.kind === 'return_update' ? 'View my order' : 'Open the store',
+  })
+  const ok = to ? await sendViaResend(cfg, to, mail, undefined, (m) => console.error(m)) : false
+  if (!ok) {
+    await supabase.from('email_log').delete().eq('user_id', e.userId).eq('kind', e.kind).eq('ref', e.ref) // let a later attempt try again
+    return 'skipped'
+  }
+  return 'sent'
+}
+
 async function sendEmail(subject: string, html: string): Promise<boolean> {
   const key = Deno.env.get('RESEND_API_KEY')
   const to = Deno.env.get('OWNER_EMAIL')
@@ -463,6 +491,8 @@ const pushDb: PushDb = {
   },
 
   ownerDevices: async () => check(await supabase.from('device_tokens').select('id, token'), 'device_tokens') ?? [],
+  staffDevices: async (userId) =>
+    check(await supabase.from('device_tokens').select('id, token').eq('user_id', userId), 'device_tokens') ?? [],
   deleteOwnerDevice: async (id) => {
     await supabase.from('device_tokens').delete().eq('id', id)
   },
@@ -516,6 +546,7 @@ async function drainQueue(deadline: number) {
       db: pushDb,
       siteUrl: Deno.env.get('SITE_URL') ?? undefined,
       sendEmail,
+      sendCustomerEmail,
       log: (message) => console.error(message),
       // The push service's refusals carry a statusCode and body, which the handlers read.
       send: (subscription, payload, options) =>

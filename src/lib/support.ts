@@ -1,8 +1,9 @@
 export interface SupportMessage {
   id: string
-  role: 'user' | 'assistant'
+  role: 'user' | 'assistant' | 'agent' // agent = a customer-service person typing live
   content: string
   created_at: string
+  sender_name?: string | null // the agent's first name, for role "agent"
 }
 
 export interface SupportConversation {
@@ -10,6 +11,7 @@ export interface SupportConversation {
   status: 'ai' | 'escalated' | 'resolved'
   summary: string | null
   escalated_at: string | null
+  agent_name?: string | null // set once an agent has the chat
 }
 
 export interface SupportSnapshot {

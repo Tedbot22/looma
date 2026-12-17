@@ -1,5 +1,6 @@
 // The logged-in customer's own details: profile, saved addresses, vouchers and referrals.
 
+import type { StaffRole } from '../lib/roles'
 import { supabase } from '../lib/supabase'
 import type { Coupon } from '../lib/coupons'
 import type { SavedAddress } from '../lib/types'
@@ -13,10 +14,11 @@ export interface Profile {
   phone: string | null
   referral_code: string
   is_admin: boolean
+  staff_role: StaffRole | null
 }
 
 export const fetchProfile = (userId: string): Promise<Profile> =>
-  unwrap(supabase.from('profiles').select('id, full_name, phone, referral_code, is_admin').eq('id', userId).single())
+  unwrap(supabase.from('profiles').select('id, full_name, phone, referral_code, is_admin, staff_role').eq('id', userId).single())
 
 export const updateProfile = (userId: string, details: { name: string; phone: string }) =>
   run(supabase.from('profiles').update({ full_name: details.name, phone: details.phone }).eq('id', userId))

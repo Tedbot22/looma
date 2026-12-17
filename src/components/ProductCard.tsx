@@ -8,6 +8,7 @@ import QuickAddDialog from './QuickAddDialog'
 import { useCart } from '../context/CartContext'
 import { useWishlist } from '../context/WishlistContext'
 import { discountPercent } from '../lib/format'
+import { ProductSpecialBadge } from './SpecialBadge'
 import { toCartItem, variantLabel } from '../lib/variants'
 import type { ProductWithVariants } from '../lib/types'
 
@@ -109,6 +110,11 @@ export default function ProductCard({ product }: { product: ProductWithVariants 
           <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-sale px-1.5 py-0.5 text-[11px] font-semibold text-white sm:left-2 sm:top-2 sm:px-2 sm:text-xs">
             -{percentOff}%
           </span>
+        )}
+        {!soldOut && (
+          <div className="absolute bottom-1.5 left-1.5 sm:bottom-2 sm:left-2">
+            <ProductSpecialBadge product={product} />
+          </div>
         )}
 
         {soldOut && (

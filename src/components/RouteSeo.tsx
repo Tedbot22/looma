@@ -30,6 +30,7 @@ const PUBLIC_PAGES: Record<string, { title: string; description: string }> = {
     description: `See what customers say about ${STORE_NAME}: item quality, value and delivery.`,
   },
   '/privacy': { title: pageTitle('Privacy Policy'), description: `How ${STORE_NAME} protects your data.` },
+  '/refund-policy': { title: pageTitle('Refund Policy'), description: `How returns and refunds work at ${STORE_NAME}.` },
   '/terms': { title: pageTitle('Terms & Conditions'), description: `The terms for shopping with ${STORE_NAME}.` },
 }
 
