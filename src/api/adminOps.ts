@@ -119,3 +119,20 @@ export interface OpenTasks {
 }
 export const fetchOpenTasks = (): Promise<OpenTasks> => unwrap<OpenTasks>(supabase.rpc('admin_open_tasks'))
 export const assignChatTo = (chatId: string, agentId: string) => run(supabase.rpc('assign_support_chat', { p_id: chatId, p_agent: agentId }))
+
+export interface MissedChats {
+  missed: Record<string, number> // agent id -> chats that moved on because they did not answer in time
+  to_assistant: number // chats nobody answered, sent back to the virtual assistant
+  closed_no_reply: number // chats closed because the customer went quiet
+}
+export const fetchMissedChats = (from: string, to: string): Promise<MissedChats> => unwrap<MissedChats>(supabase.rpc('admin_missed_chats', { p_from: from, p_to: to }))
+
+export type ChatFeedback = Record<string, { answered: number; satisfied: number; resolved: number }>
+export const fetchChatFeedback = (from: string, to: string): Promise<ChatFeedback> => unwrap<ChatFeedback>(supabase.rpc('admin_chat_feedback', { p_from: from, p_to: to }))
+
+export interface FeedbackOverview {
+  totals: { answered: number; satisfied: number; resolved: number; agent_answered: number; agent_satisfied: number; assistant_answered: number; assistant_satisfied: number }
+  ended: number // conversations that ended in the period (so the response rate can be shown)
+  recent: { created_at: string; satisfied: boolean; resolved: boolean; comment: string | null; handled_by: 'agent' | 'assistant'; customer: string | null; agent: string | null }[]
+}
+export const fetchFeedbackOverview = (from: string, to: string): Promise<FeedbackOverview> => unwrap<FeedbackOverview>(supabase.rpc('admin_feedback_overview', { p_from: from, p_to: to }))

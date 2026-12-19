@@ -19,6 +19,12 @@ export interface SupportSnapshot {
   messages: SupportMessage[]
 }
 
+// What "resume" returns: the open conversation, or none (nothing is ever started by looking).
+export interface ResumeSnapshot {
+  conversation: SupportConversation | null
+  messages: SupportMessage[]
+}
+
 export const MAX_SUPPORT_MESSAGE = 1000
 
 // "08012345678" -> "2348012345678" for wa.me links (the owner replying to a customer).

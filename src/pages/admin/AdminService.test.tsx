@@ -32,3 +32,15 @@ describe('AdminService', () => {
     expect(errors).toEqual([])
   })
 })
+
+import { CLOSING_MESSAGE, welcomeMessage } from './AdminService'
+
+describe('suggested messages', () => {
+  it('greets with the store name and the agent name', () => {
+    expect(welcomeMessage('Ada')).toBe('Hello! Welcome to Looma. My name is Ada. How may I assist you today?')
+    expect(welcomeMessage('')).toBe('Hello! Welcome to Looma. How may I assist you today?')
+  })
+  it('thanks the customer when closing', () => {
+    expect(CLOSING_MESSAGE).toBe('Thank you for taking the time to chat with us today. Have a great day!')
+  })
+})
