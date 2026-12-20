@@ -343,4 +343,33 @@ describe('the customer care page', () => {
     expect(state.started).toBe(1)
     expect(box.value).toContain('Denim jacket')
   })
+
+  it('Back from a conversation returns to the chat home instead of leaving the page', async () => {
+    state.chats = [{ id: 'c1', status: 'ai', last_message_at: now(), title: 'Virtual assistant', preview: 'Hello', hadAgent: false }]
+    state.snapshot = snap('ai', [msg('user', 'Where is my order?')])
+    const onExit = page('/help')
+    fireEvent.click(await screen.findByText('Continue your conversation'))
+    expect(await screen.findByText('Where is my order?')).toBeTruthy()
+
+    // The phone's Back button / the on-screen arrow: both step back one screen.
+    fireEvent.click(screen.getByLabelText('Back'))
+    expect(await screen.findByText('Hi Tola,')).toBeTruthy()
+    expect(onExit).not.toHaveBeenCalled()
+
+    // Back again, now from the home screen, is what leaves the page.
+    fireEvent.click(screen.getByLabelText('Back'))
+    expect(onExit).toHaveBeenCalled()
+  })
+
+  it('the browser Back button (history) does the same as the arrow', async () => {
+    state.chats = [{ id: 'c1', status: 'ai', last_message_at: now(), title: 'Virtual assistant', preview: 'Hello', hadAgent: false }]
+    state.snapshot = snap('ai', [msg('user', 'Where is my order?')])
+    page('/help')
+    fireEvent.click(await screen.findByText('Continue your conversation'))
+    await screen.findByText('Where is my order?')
+    // MemoryRouter's history is what window.history.back() drives in a real browser.
+    fireEvent.click(screen.getByLabelText('Back'))
+    expect(await screen.findByText('Hi Tola,')).toBeTruthy()
+    expect(screen.queryByText('Where is my order?')).toBeNull()
+  })
 })

@@ -41,7 +41,16 @@ export interface PromptOptions extends BaseOptions {
   maxLength?: number
 }
 
+export interface ChoiceOptions extends Omit<BaseOptions, 'confirmLabel' | 'cancelLabel'> {
+  /** Buttons, top to bottom. `primary` is the filled brand button, `danger` the red one; the rest are outlined. */
+  choices: { value: string; label: string; primary?: boolean; danger?: boolean }[]
+  /** Label of the last, plain button that closes the dialog without choosing. Default: Cancel. */
+  cancelLabel?: string
+}
+
 interface DialogApi {
+  /** Resolves the chosen button's value, or null when dismissed (Cancel, Escape, Back or tapping outside). */
+  choose: (options: ChoiceOptions) => Promise<string | null>
   /** Resolves true when confirmed, false when cancelled (button, Escape or tapping outside). */
   confirm: (options: ConfirmOptions) => Promise<boolean>
   /** Resolves the typed text (trimmed, possibly empty) when confirmed, or null when cancelled. */
@@ -51,6 +60,7 @@ interface DialogApi {
 type Request =
   | ({ kind: 'confirm'; id: number; resolve: (v: boolean) => void } & ConfirmOptions)
   | ({ kind: 'prompt'; id: number; resolve: (v: string | null) => void } & PromptOptions)
+  | ({ kind: 'choice'; id: number; resolve: (v: string | null) => void } & ChoiceOptions)
 
 const DialogContext = createContext<DialogApi | null>(null)
 const DIALOG_MARK = '__loomaDialog'
@@ -77,7 +87,16 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     []
   )
 
-  const api = useMemo(() => ({ confirm, prompt }), [confirm, prompt])
+  const choose = useCallback(
+    (options: ChoiceOptions) =>
+      new Promise<string | null>((resolve) => {
+        const id = nextId.current++
+        setQueue((q) => [...q, { ...options, kind: 'choice', id, resolve }])
+      }),
+    []
+  )
+
+  const api = useMemo(() => ({ confirm, prompt, choose }), [confirm, prompt, choose])
   const current = queue[0]
 
   // The device back button should close the dialog (like Cancel) instead of leaving the page.
@@ -161,6 +180,7 @@ export function useDialog(): DialogApi {
 
 function DialogView({ request, onDone }: { request: Request; onDone: (value: boolean | string | null) => void }) {
   const isPrompt = request.kind === 'prompt'
+  const isChoice = request.kind === 'choice'
   const [value, setValue] = useState(isPrompt ? request.initialValue ?? '' : '')
   const panelRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
@@ -175,18 +195,18 @@ function DialogView({ request, onDone }: { request: Request; onDone: (value: boo
   // Move focus into the dialog, and hand it back to whatever opened it when it closes.
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
-    const target = isPrompt ? inputRef.current : danger ? cancelRef.current : confirmRef.current
+    const target = isPrompt ? inputRef.current : isChoice || danger ? cancelRef.current : confirmRef.current
     target?.focus()
     return () => opener?.focus?.()
-  }, [isPrompt, danger])
+  }, [isPrompt, isChoice, danger])
 
   function submit() {
-    if (missingRequired) return
+    if (missingRequired || isChoice) return
     onDone(isPrompt ? value.trim() : true)
   }
 
   function cancel() {
-    onDone(isPrompt ? null : false)
+    onDone(isPrompt || isChoice ? null : false)
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -284,6 +304,34 @@ function DialogView({ request, onDone }: { request: Request; onDone: (value: boo
           </label>
         )}
 
+        {request.kind === 'choice' ? (
+          <div className="mt-5 flex flex-col gap-2">
+            {request.choices.map((c) => (
+              <button
+                key={c.value}
+                type="button"
+                onClick={() => onDone(c.value)}
+                className={`rounded-lg px-4 py-2.5 text-sm font-semibold ${
+                  c.danger
+                    ? 'border border-red-200 text-sale hover:bg-red-50'
+                    : c.primary
+                      ? 'bg-brand text-white hover:bg-brand-light'
+                      : 'border border-gray-200 hover:bg-gray-50'
+                }`}
+              >
+                {c.label}
+              </button>
+            ))}
+            <button
+              ref={cancelRef}
+              type="button"
+              onClick={cancel}
+              className="rounded-lg px-4 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50"
+            >
+              {request.cancelLabel ?? 'Cancel'}
+            </button>
+          </div>
+        ) : (
         <div className="mt-5 flex justify-end gap-2">
           <button
             ref={cancelRef}
@@ -305,6 +353,7 @@ function DialogView({ request, onDone }: { request: Request; onDone: (value: boo
             {request.confirmLabel ?? 'Confirm'}
           </button>
         </div>
+        )}
       </div>
     </div>
   )

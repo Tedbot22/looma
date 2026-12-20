@@ -297,6 +297,39 @@ export default function SupportChat({ variant = 'widget', onExit }: { variant?: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPage, user, location.key])
 
+  // Phone page only: each step into the chat (home -> conversation -> survey) is a real history entry, so the phone's
+  // Back button (and the browser's) steps back inside customer care instead of leaving the whole page.
+  // The screen is remembered in the entry's state, which is what Back and Forward restore.
+  const historyView: View = (location.state as { careView?: View } | null)?.careView ?? 'home'
+  useEffect(() => {
+    if (!isPage || view === historyView) return
+    navigate(location.pathname + location.search, {
+      state: { ...((location.state as object | null) ?? {}), careView: view },
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]) // pushes on a screen change made inside the chat
+  const firstSync = useRef(true)
+  useEffect(() => {
+    if (firstSync.current) {
+      // A reload or a fresh visit lands on the home screen, so forget a screen remembered by an old entry.
+      firstSync.current = false
+      if (isPage && historyView !== 'home') {
+        navigate(location.pathname + location.search, {
+          replace: true,
+          state: { ...((location.state as object | null) ?? {}), careView: 'home' },
+        })
+      }
+      return
+    }
+    if (!isPage || view === historyView) return
+    setView(historyView)
+    if (historyView === 'home') {
+      setFlow(null)
+      void queryClient.invalidateQueries({ queryKey: listKey })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]) // follows Back / Forward
+
   if (!user) return null
 
   // Taps on a menu option: save what the customer "said" and the assistant's answer, then show the next menu.
@@ -372,11 +405,22 @@ export default function SupportChat({ variant = 'widget', onExit }: { variant?: 
     setViewId(c.id)
     setView('chat')
   }
-  function goHome() {
-    setView('home')
-    setFlow(null)
-    void queryClient.invalidateQueries({ queryKey: listKey })
+  // Going back a screen. On the phone page this steps back through the history entries made above, so the
+  // stack stays tidy and the Back button and the on-screen arrow always agree.
+  function toView(next: View) {
+    const depth = { home: 0, chat: 1, survey: 2 }
+    const steps = depth[view] - depth[next]
+    if (isPage && steps > 0 && historyView === view) {
+      navigate(-steps)
+      return
+    }
+    setView(next)
+    if (next === 'home') {
+      setFlow(null)
+      void queryClient.invalidateQueries({ queryKey: listKey })
+    }
   }
+  const goHome = () => toView('home')
 
   if (!open) {
     return (
@@ -404,7 +448,7 @@ export default function SupportChat({ variant = 'widget', onExit }: { variant?: 
     >
       <Header
         // On the page, "back" from the home screen leaves the page, so there is no separate minimise button.
-        onBack={view === 'home' ? (isPage ? onExit : undefined) : view === 'survey' ? () => setView('chat') : goHome}
+        onBack={view === 'home' ? (isPage ? onExit : undefined) : view === 'survey' ? () => toView('chat') : goHome}
         onClose={isPage ? undefined : () => setOpen(false)}
         subtitle={
           view === 'home'
@@ -439,7 +483,7 @@ export default function SupportChat({ variant = 'widget', onExit }: { variant?: 
             await submitSurvey(conversationId, satisfied, resolved, comment)
             await queryClient.invalidateQueries({ queryKey: ['support-survey', conversationId] })
             toast.success('Thank you for your feedback!')
-            setView('chat')
+            toView('chat')
           }}
         />
       )}

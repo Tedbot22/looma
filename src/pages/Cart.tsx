@@ -5,12 +5,14 @@ import { toast } from 'sonner'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import { useWishlist } from '../context/WishlistContext'
+import { useDialog } from '../context/DialogContext'
 import { useCartLines, type CartLine } from '../hooks/useCartLines'
 import { formatNaira } from '../lib/format'
 
 export default function Cart() {
   const { setQuantity, removeItem, loading } = useCart()
   const wishlist = useWishlist()
+  const dialog = useDialog()
   const { user } = useAuth()
   const navigate = useNavigate()
   const { lines, orderable, total } = useCartLines()
@@ -28,6 +30,37 @@ export default function Cart() {
     })
     removeItem(line.variantId)
     toast.success('Moved to wishlist')
+  }
+
+  // Removing is easy to do by accident, so ask first, and offer the wishlist as a gentler way to set it aside.
+  async function confirmRemove(line: CartLine) {
+    const alreadySaved = wishlist.has(line.variantId)
+    const choice = await dialog.choose({
+      title: 'Remove this item?',
+      message: (
+        <>
+          <span className="font-medium text-gray-900">{line.name}</span>
+          {line.variantLabel ? ` · ${line.variantLabel}` : ''}
+          <span className="mt-1 block">
+            {alreadySaved
+              ? 'It is already in your wishlist, so you can safely take it out of your cart.'
+              : 'Save it to your wishlist instead, so you can find it again later.'}
+          </span>
+        </>
+      ),
+      choices: alreadySaved
+        ? [{ value: 'remove', label: 'Remove from cart', danger: true }]
+        : [
+            { value: 'wishlist', label: 'Move to wishlist', primary: true },
+            { value: 'remove', label: 'Remove from cart', danger: true },
+          ],
+      cancelLabel: 'Keep in cart',
+    })
+    if (choice === 'wishlist') moveToWishlist(line)
+    else if (choice === 'remove') {
+      removeItem(line.variantId)
+      toast.success('Removed from cart')
+    }
   }
 
   function handleCheckout() {
@@ -139,7 +172,7 @@ export default function Cart() {
 
                   <button
                     aria-label={`Remove ${line.name}`}
-                    onClick={() => removeItem(line.variantId)}
+                    onClick={() => void confirmRemove(line)}
                     className="p-1.5 text-gray-400 hover:text-sale"
                   >
                     <Trash2 size={18} />
