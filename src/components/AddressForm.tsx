@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import LocationFields from './LocationFields'
 import { useAppSettings } from '../hooks/useAppSettings'
 import type { AddressValues } from '../hooks/useAddresses'
-import type { Place } from '../lib/geoapify'
+import type { Place } from '../lib/places'
 import type { DeliveryZone } from '../lib/types'
 
 interface Props {

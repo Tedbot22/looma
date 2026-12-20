@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { MapPin } from 'lucide-react'
-import { GEOAPIFY_KEY, searchAddresses, type Place } from '../lib/geoapify'
+import { GOOGLE_MAPS_KEY, newSessionToken, resolvePlace, searchAddresses, type Place, type Suggestion } from '../lib/places'
 
 const inputClass =
   'w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand'
@@ -13,17 +13,20 @@ interface Props {
   placeholder?: string
 }
 
-// A text box that suggests real addresses as you type (Geoapify). Choosing a suggestion gives
+// A text box that suggests real addresses as you type (Google Places). Choosing a suggestion gives
 // us the address's exact longitude and latitude, which is what the delivery fee is based on.
 export default function AddressAutocomplete({ value, onTextChange, onPick, bias, placeholder }: Props) {
-  const [results, setResults] = useState<Place[]>([])
+  const [results, setResults] = useState<Suggestion[]>([])
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const [loading, setLoading] = useState(false)
+  const [resolving, setResolving] = useState(false) // fetching the coordinates of the chosen suggestion
+  const [pickError, setPickError] = useState<string | null>(null)
   const justPicked = useRef(false)
+  const sessionToken = useRef(newSessionToken()) // one per search-then-pick, so Google bills it once
 
   const text = value.trim()
-  const canSearch = !!GEOAPIFY_KEY && text.length >= 3
+  const canSearch = !!GOOGLE_MAPS_KEY && text.length >= 3
 
   useEffect(() => {
     // Picking a suggestion fills the box with its text; don't search for that again.
@@ -38,7 +41,7 @@ export default function AddressAutocomplete({ value, onTextChange, onPick, bias,
     const timer = setTimeout(async () => {
       setLoading(true)
       try {
-        setResults(await searchAddresses(text, controller.signal, bias))
+        setResults(await searchAddresses(text, controller.signal, sessionToken.current, bias))
         setActive(-1)
         setOpen(true)
       } catch (err) {
@@ -55,11 +58,23 @@ export default function AddressAutocomplete({ value, onTextChange, onPick, bias,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, canSearch, bias?.lat, bias?.lon])
 
-  function pick(place: Place) {
+  async function pick(suggestion: Suggestion) {
     justPicked.current = true
     setOpen(false)
     setResults([])
-    onPick(place)
+    setPickError(null)
+    // Show the chosen text straight away; the position follows once Google answers.
+    onTextChange(suggestion.text)
+    setResolving(true)
+    try {
+      const place = await resolvePlace(suggestion, sessionToken.current)
+      sessionToken.current = newSessionToken() // that session is finished: the next search starts a new one
+      onPick(place)
+    } catch (err) {
+      setPickError((err as Error).message)
+    } finally {
+      setResolving(false)
+    }
   }
 
   function handleKeyDown(e: KeyboardEvent) {
@@ -78,10 +93,10 @@ export default function AddressAutocomplete({ value, onTextChange, onPick, bias,
     }
   }
 
-  if (!GEOAPIFY_KEY) {
+  if (!GOOGLE_MAPS_KEY) {
     return (
       <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-        Address search isn't set up yet (missing VITE_GEOAPIFY_KEY).
+        Address search isn't set up yet (missing VITE_GOOGLE_MAPS_API_KEY).
       </p>
     )
   }
@@ -104,7 +119,10 @@ export default function AddressAutocomplete({ value, onTextChange, onPick, bias,
         onBlur={() => setOpen(false)}
       />
 
-      {loading && <span className="absolute right-3 top-3 text-xs text-gray-400">Searching…</span>}
+      {(loading || resolving) && (
+        <span className="absolute right-3 top-3 text-xs text-gray-400">{resolving ? 'Locating…' : 'Searching…'}</span>
+      )}
+      {pickError && <p className="mt-1 text-xs text-red-600">{pickError}</p>}
 
       {showList && (
         <ul
@@ -113,7 +131,7 @@ export default function AddressAutocomplete({ value, onTextChange, onPick, bias,
         >
           {results.map((p, i) => (
             <li
-              key={`${p.lat},${p.lon},${p.formatted}`}
+              key={p.placeId}
               role="option"
               aria-selected={i === active}
               // mouse-down (not click) so it happens before the box loses focus and the list closes
@@ -124,9 +142,13 @@ export default function AddressAutocomplete({ value, onTextChange, onPick, bias,
               className={`flex cursor-pointer items-start gap-2 px-3 py-2 text-sm ${i === active ? 'bg-gray-100' : 'hover:bg-gray-50'}`}
             >
               <MapPin size={14} className="mt-0.5 shrink-0 text-gray-400" />
-              <span>{p.formatted}</span>
+              <span>{p.text}</span>
             </li>
           ))}
+          {/* Google requires this when suggestions are not shown on a Google map */}
+          <li role="presentation" className="px-3 py-1.5 text-right text-[10px] text-gray-400">
+            Powered by Google
+          </li>
         </ul>
       )}
     </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
@@ -65,13 +65,28 @@ const ago = (iso: string) => {
 //            showing, and unlocks when the assistant asks for a written question. A person is only brought in when
 //            the problem is beyond the assistant, and replies live in this same window.
 //   Survey - a short survey once a conversation has ended.
-// Nothing here ever starts a conversation by itself: a closed conversation stays closed until the customer starts a new one.
-export default function SupportChat() {
+// Nothing here starts a conversation by itself, except "Ask about this item" (the customer asked to talk, so one is
+// started if none is open). A closed conversation stays closed until the customer starts a new one.
+//
+// Two ways to show it:
+//   widget - the floating window on larger screens (the default).
+//   page   - the same chat filling the screen, used by the /help page. On a phone every way into customer care
+//            (the Help button, "Ask about this item", a notification) goes to that page instead of the window.
+const PHONE_QUERY = '(max-width: 639px)' // the same breakpoint as Tailwind's `sm:` used below
+const isPhone = () => typeof window.matchMedia === 'function' && window.matchMedia(PHONE_QUERY).matches
+
+type AskState = { ask?: { name: string; url: string } } | null
+
+export default function SupportChat({ variant = 'widget', onExit }: { variant?: 'widget' | 'page'; onExit?: () => void }) {
+  const isPage = variant === 'page'
+  const navigate = useNavigate()
+  const location = useLocation()
   const { user } = useAuth()
   const { data: profile } = useProfile()
   const { data: settings } = useAppSettings()
   const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
+  const [windowOpen, setOpen] = useState(false)
+  const open = isPage || windowOpen // the page is always "open"
   const [view, setView] = useState<View>('home')
   const [viewId, setViewId] = useState<string | null>(null) // the conversation on screen
   const [draft, setDraft] = useState('')
@@ -82,6 +97,8 @@ export default function SupportChat() {
   const bottomRef = useRef<HTMLDivElement>(null)
   const rootShownFor = useRef<string | null>(null)
   const autostart = useRef<{ from: FlowState['node']; option: string } | null>(null)
+  const asking = useRef(false) // an "Ask about this item" is being set up (ignores a double tap)
+  const askHandledFor = useRef<string | null>(null) // the page visit whose "ask" has been dealt with
   const listKey = ['support-list', user?.id]
   const chatKey = (id: string | null) => ['support-chat', user?.id, id]
 
@@ -208,8 +225,13 @@ export default function SupportChat() {
   }, [status, conversationId, messages.length])
 
   // A phone notification about an agent's reply opens the store at /?help=1: continue the open conversation.
+  // On a phone that means the customer care page.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('help') !== '1') return
+    if (new URLSearchParams(location.search).get('help') !== '1') return
+    if (!isPage && isPhone()) {
+      navigate('/help?help=1', { replace: true })
+      return
+    }
     setOpen(true)
     void resumeSupportChat()
       .then((r) => {
@@ -222,31 +244,58 @@ export default function SupportChat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // "Ask about this item": continue the open conversation, or start one because the customer asked to.
+  // "Ask about this item": continue the open conversation, or, if none is open, start one automatically
+  // (the customer asked to talk to us). The question is pre-typed so they only finish the sentence.
+  async function askAbout(name: string, url: string) {
+    if (asking.current) return
+    asking.current = true
+    setOpen(true)
+    setDraft(`Hi, I have a question about "${name}" (${url}): `)
+    try {
+      const r = await resumeSupportChat()
+      const snapshot = r.conversation ? (r as SupportSnapshot) : await startSupportChat()
+      const id = snapshot.conversation.id
+      queryClient.setQueryData(chatKey(id), snapshot)
+      void queryClient.invalidateQueries({ queryKey: listKey })
+      autostart.current = null
+      rootShownFor.current = id // a question typed in words: skip the menus
+      setViewId(id)
+      setOrderLink(null)
+      setFlow({ node: 'free' })
+      setView('chat')
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      asking.current = false
+    }
+  }
+  // Kept in a ref so the listener below always calls the latest version (it is added only when the customer changes).
+  const askAboutRef = useRef(askAbout)
+  askAboutRef.current = askAbout
+
   useEffect(() => {
     const onAsk = (e: Event) => {
       const { name, url } = (e as CustomEvent<{ name: string; url: string }>).detail
-      setOpen(true)
-      setDraft(`Hi, I have a question about "${name}" (${url}): `)
-      void (async () => {
-        try {
-          const r = await resumeSupportChat()
-          const snapshot = r.conversation ? (r as SupportSnapshot) : await startSupportChat()
-          queryClient.setQueryData(chatKey(snapshot.conversation.id), snapshot)
-          setViewId(snapshot.conversation.id)
-          // A question typed in words: skip the menus.
-          rootShownFor.current = snapshot.conversation.id
-          setFlow({ node: 'free' })
-          setView('chat')
-        } catch (err) {
-          toast.error((err as Error).message)
-        }
-      })()
+      if (!isPage && isPhone()) {
+        navigate('/help', { state: { ask: { name, url } } satisfies AskState })
+        return
+      }
+      void askAboutRef.current(name, url)
     }
     window.addEventListener(ASK_ABOUT_ITEM_EVENT, onAsk)
     return () => window.removeEventListener(ASK_ABOUT_ITEM_EVENT, onAsk)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // The page was opened by "Ask about this item" on a phone: do it now, once per visit.
+  useEffect(() => {
+    const ask = (location.state as AskState)?.ask
+    if (!isPage || !ask || !user || askHandledFor.current === location.key) return
+    askHandledFor.current = location.key
+    void askAboutRef.current(ask.name, ask.url)
+    navigate(location.pathname + location.search, { replace: true, state: null }) // a refresh must not ask again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPage, user, location.key])
 
   if (!user) return null
 
@@ -332,7 +381,7 @@ export default function SupportChat() {
   if (!open) {
     return (
       <button
-        onClick={() => setOpen(true)}
+        onClick={() => (isPhone() ? navigate('/help') : setOpen(true))}
         aria-label="Chat with customer care"
         className="fixed bottom-4 left-4 z-40 flex items-center gap-2 rounded-full bg-brand px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-brand-light sm:left-6"
       >
@@ -347,11 +396,16 @@ export default function SupportChat() {
     <div
       role="dialog"
       aria-label="Customer care chat"
-      className="fixed inset-x-0 bottom-0 z-50 flex h-[82vh] flex-col overflow-hidden rounded-t-3xl border border-gray-200 bg-white shadow-2xl sm:inset-x-auto sm:bottom-6 sm:left-6 sm:h-[38rem] sm:w-96 sm:rounded-3xl"
+      className={
+        isPage
+          ? 'flex h-full flex-col overflow-hidden bg-white'
+          : 'fixed inset-x-0 bottom-0 z-50 flex h-[82vh] flex-col overflow-hidden rounded-t-3xl border border-gray-200 bg-white shadow-2xl sm:inset-x-auto sm:bottom-6 sm:left-6 sm:h-[38rem] sm:w-96 sm:rounded-3xl'
+      }
     >
       <Header
-        onBack={view === 'home' ? undefined : view === 'survey' ? () => setView('chat') : goHome}
-        onClose={() => setOpen(false)}
+        // On the page, "back" from the home screen leaves the page, so there is no separate minimise button.
+        onBack={view === 'home' ? (isPage ? onExit : undefined) : view === 'survey' ? () => setView('chat') : goHome}
+        onClose={isPage ? undefined : () => setOpen(false)}
         subtitle={
           view === 'home'
             ? 'We usually reply instantly'
@@ -481,7 +535,7 @@ export default function SupportChat() {
               </button>
             </div>
           ) : (
-            <div className="border-t border-gray-100 bg-white p-3">
+            <div className={`border-t border-gray-100 bg-white p-3 ${isPage ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))]' : ''}`}>
               {status === 'ai' && !promptActive && flow?.node === 'free' && !busy && (
                 <button onClick={() => setFlow({ node: 'main_menu' })} className="mb-2 text-xs font-medium text-brand underline">
                   Back to main menu
@@ -528,7 +582,7 @@ export default function SupportChat() {
 
 /* ------------------------------ header and home ------------------------------ */
 
-function Header({ onBack, onClose, subtitle, live }: { onBack?: () => void; onClose: () => void; subtitle: string; live: boolean }) {
+function Header({ onBack, onClose, subtitle, live }: { onBack?: () => void; onClose?: () => void; subtitle: string; live: boolean }) {
   return (
     <div className="flex items-center gap-3 border-b border-gray-100 bg-white px-4 py-3">
       {onBack && (
@@ -544,9 +598,11 @@ function Header({ onBack, onClose, subtitle, live }: { onBack?: () => void; onCl
           {subtitle}
         </p>
       </div>
-      <button onClick={onClose} aria-label="Minimise chat" className="rounded-full p-1.5 text-gray-500 hover:bg-gray-100">
-        <ChevronDown size={22} />
-      </button>
+      {onClose && (
+        <button onClick={onClose} aria-label="Minimise chat" className="rounded-full p-1.5 text-gray-500 hover:bg-gray-100">
+          <ChevronDown size={22} />
+        </button>
+      )}
     </div>
   )
 }

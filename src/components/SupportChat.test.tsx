@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
 vi.mock('../lib/supabase', () => ({ supabase: {} }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }))
@@ -56,6 +56,8 @@ vi.mock('../api/returns', async (orig) => ({
 }))
 
 import SupportChat from './SupportChat'
+import { ASK_ABOUT_ITEM_EVENT } from '../lib/askAboutItem'
+import { resumeSupportChat } from '../api/support'
 
 function mount() {
   Element.prototype.scrollIntoView = vi.fn()
@@ -206,5 +208,139 @@ describe('a live agent chat', () => {
     expect(await screen.findByText(/chatting with Ada/i)).toBeTruthy()
     expect(screen.queryByText(/has joined/i)).toBeNull()
     expect((screen.getByPlaceholderText(/type your message/i) as HTMLTextAreaElement).disabled).toBe(false)
+  })
+})
+
+/* ---------------------- "Ask about this item" and the phone page ---------------------- */
+
+const ask = () =>
+  window.dispatchEvent(
+    new CustomEvent(ASK_ABOUT_ITEM_EVENT, { detail: { name: 'Denim jacket', url: 'https://looma.test/product/p1' } })
+  )
+const typingBox = () => screen.findByPlaceholderText(/type your message/i) as Promise<HTMLTextAreaElement>
+
+function Probe() {
+  const l = useLocation()
+  return <p data-testid="where">{l.pathname + l.search + JSON.stringify(l.state)}</p>
+}
+function pretendPhone(isPhone: boolean) {
+  window.matchMedia = ((q: string) => ({ matches: isPhone && q.includes('639'), media: q })) as unknown as typeof window.matchMedia
+}
+afterEach(() => {
+  // @ts-expect-error jsdom has no matchMedia; put it back to "missing"
+  delete window.matchMedia
+})
+
+describe('Ask about this item', () => {
+  it('starts a conversation by itself when none is open, with the question typed in', async () => {
+    state.snapshot = snap('ai')
+    Element.prototype.scrollIntoView = vi.fn()
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <SupportChat />
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+    ask() // the chat window is still closed
+    const box = await typingBox()
+    expect(state.started).toBe(1)
+    expect(box.value).toContain('Denim jacket')
+    expect(box.value).toContain('/product/p1')
+    expect(box.disabled).toBe(false) // typing, no menu in the way
+  })
+
+  it('continues the open conversation instead of starting another', async () => {
+    state.snapshot = snap('ai', [msg('user', 'Earlier question')])
+    vi.mocked(resumeSupportChat).mockResolvedValueOnce(state.snapshot as never)
+    mount()
+    ask()
+    expect((await typingBox()).value).toContain('Denim jacket')
+    expect(state.started).toBe(0)
+    expect(await screen.findByText('Earlier question')).toBeTruthy()
+  })
+
+  it('ignores a double tap', async () => {
+    state.snapshot = snap('ai')
+    mount()
+    ask()
+    ask()
+    await typingBox()
+    expect(state.started).toBe(1)
+  })
+})
+
+describe('customer care on a phone', () => {
+  const phone = (path = '/') =>
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/" element={<SupportChat />} />
+            <Route path="/help" element={<Probe />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+
+  it('opens the customer care page instead of the floating window', () => {
+    pretendPhone(true)
+    phone()
+    fireEvent.click(screen.getByLabelText(/chat with customer care/i))
+    expect(screen.getByTestId('where').textContent).toBe('/help' + 'null')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('sends "Ask about this item" to the page, carrying the item', async () => {
+    pretendPhone(true)
+    phone()
+    ask()
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toContain('"name":"Denim jacket"'))
+    expect(state.started).toBe(0) // the page starts it
+  })
+
+  it('sends the notification link (/?help=1) to the page', () => {
+    pretendPhone(true)
+    phone('/?help=1')
+    expect(screen.getByTestId('where').textContent).toContain('/help?help=1')
+  })
+
+  it('keeps the floating window on a larger screen', () => {
+    pretendPhone(false)
+    phone()
+    fireEvent.click(screen.getByLabelText(/chat with customer care/i))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+})
+
+describe('the customer care page', () => {
+  const page = (entry: string | { pathname: string; state: unknown }, onExit = vi.fn()) => {
+    Element.prototype.scrollIntoView = vi.fn()
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={[entry as never]}>
+          <SupportChat variant="page" onExit={onExit} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+    return onExit
+  }
+
+  it('shows the chat home straight away, with a back arrow that leaves the page', async () => {
+    const onExit = page('/help')
+    expect(await screen.findByText('Hi Tola,')).toBeTruthy()
+    expect(screen.queryByLabelText(/chat with customer care/i)).toBeNull() // no floating button
+    expect(screen.queryByLabelText(/minimise chat/i)).toBeNull()
+    fireEvent.click(screen.getByLabelText('Back'))
+    expect(onExit).toHaveBeenCalled()
+  })
+
+  it('starts a conversation automatically when opened from "Ask about this item"', async () => {
+    state.snapshot = snap('ai')
+    page({ pathname: '/help', state: { ask: { name: 'Denim jacket', url: 'https://looma.test/product/p1' } } })
+    const box = await typingBox()
+    expect(state.started).toBe(1)
+    expect(box.value).toContain('Denim jacket')
   })
 })

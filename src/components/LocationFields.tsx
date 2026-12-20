@@ -1,5 +1,5 @@
 import AddressAutocomplete from './AddressAutocomplete'
-import type { Place } from '../lib/geoapify'
+import type { Place } from '../lib/places'
 
 const inputClass =
   'w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand'

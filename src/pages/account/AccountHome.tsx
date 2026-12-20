@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronRight, CircleHelp, Clock, FileText, Gift, Headset, Heart, Info, LogOut, Package, ShieldCheck, Ticket, User } from 'lucide-react'
+import { ChevronRight, CircleHelp, Clock, FileText, Gift, Headset, Heart, Info, LogOut, MessageCircle, Package, ShieldCheck, Ticket, User } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useWishlist } from '../../context/WishlistContext'
@@ -71,6 +71,7 @@ export default function AccountHome() {
   ]
 
   const customerCare: MenuItem[] = [
+    { to: '/help', label: 'Chat with us', hint: 'Get help now from our virtual assistant', icon: MessageCircle },
     { to: '/faq', label: 'FAQ', hint: 'Answers to common questions', icon: CircleHelp },
     { to: '/contact', label: 'Contact us', hint: 'Get in touch with us', icon: Headset },
   ]

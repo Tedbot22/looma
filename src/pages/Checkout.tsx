@@ -1,5 +1,5 @@
 import { trackBeginCheckout } from '../lib/analytics'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { CheckoutSkeleton } from '.././components/Skeleton'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -23,6 +23,7 @@ import { useAddressActions, useAddresses, type AddressValues } from '.././hooks/
 import { useDeliveryZones } from '.././hooks/useDeliveryZones'
 import { useCoupons } from '.././hooks/useCoupons'
 import HomeDeliveryDialog from '.././components/HomeDeliveryDialog'
+import { readLastDelivery, saveLastDelivery, usableLastDelivery } from '.././lib/lastDelivery'
 
 const inputClass =
   'w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-brand'
@@ -51,6 +52,8 @@ export default function Checkout() {
   const [phoneInput, setPhoneInput] = useState<string | null>(null)
   // What is selected: "campus:<option id>" or "address:<saved address id>"
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  // What they chose last time (read once), so they don't have to choose again.
+  const rememberedKey = useMemo(() => (user ? readLastDelivery(user.id) : null), [user])
   const [dialogOpen, setDialogOpen] = useState(false)
   const [method, setMethod] = useState<'on_delivery' | 'online'>('on_delivery')
   // null = "the customer hasn't chosen", so we apply their best voucher. 'none' = they chose no voucher.
@@ -75,8 +78,13 @@ export default function Checkout() {
   const usable = addresses.filter((a) => a.delivery_zones?.kind === 'home')
   const defaultAddress = usable.find((a) => a.is_default) ?? usable[0]
 
-  // Only a saved default is pre-selected. Otherwise the customer picks, so the fee is never a surprise.
-  const activeKey = selectedKey ?? (defaultAddress ? `address:${defaultAddress.id}` : null)
+  // Pre-select what they chose last time if it's still available, else their saved default address.
+  // Otherwise the customer picks, so the fee is never a surprise.
+  const available = [...campusOptions.map((z) => `campus:${z.id}`), ...usable.map((a) => `address:${a.id}`)]
+  const activeKey =
+    selectedKey ??
+    usableLastDelivery(rememberedKey, available) ??
+    (defaultAddress ? `address:${defaultAddress.id}` : null)
   const [selectedType, selectedId] = activeKey ? [activeKey.split(':')[0], activeKey.slice(activeKey.indexOf(':') + 1)] : ['', '']
 
   const savedAddress = selectedType === 'address' ? (usable.find((a) => a.id === selectedId) ?? null) : null
@@ -106,6 +114,12 @@ export default function Checkout() {
   // A campus has a flat fee. A home address has to wait for its quote.
   const locationReady = campus ? true : !!(savedAddress && quote)
   const fee = campus ? campus.fee : (quote?.fee ?? 0)
+
+  // Selects a delivery option and remembers it for next time.
+  function chooseDelivery(key: string) {
+    setSelectedKey(key)
+    if (user) saveLastDelivery(user.id, key)
+  }
 
   // ----- Vouchers -----
   // The preview below uses the same rules as the database. The database does its own
@@ -181,7 +195,7 @@ export default function Checkout() {
     const id = await addressActions.add(values)
     // The dialog already priced this address, so reuse that quote instead of paying for another.
     queryClient.setQueryData(queryKeys.delivery.quote(id, values.latitude, values.longitude, values.note?.trim() || null), previewQuote)
-    setSelectedKey(`address:${id}`)
+    chooseDelivery(`address:${id}`)
     setDialogOpen(false)
     toast.success('Address saved to your profile')
   }
@@ -346,7 +360,7 @@ export default function Checkout() {
                 name="delivery"
                 className="mt-1"
                 checked={activeKey === `campus:${z.id}`}
-                onChange={() => setSelectedKey(`campus:${z.id}`)}
+                onChange={() => chooseDelivery(`campus:${z.id}`)}
               />
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{z.name}</span>
@@ -363,7 +377,7 @@ export default function Checkout() {
                 name="delivery"
                 className="mt-1"
                 checked={activeKey === `address:${a.id}`}
-                onChange={() => setSelectedKey(`address:${a.id}`)}
+                onChange={() => chooseDelivery(`address:${a.id}`)}
               />
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">

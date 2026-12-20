@@ -9,7 +9,7 @@ import { formatNaira } from '../../lib/format'
 import { calculateFee } from '../../lib/delivery'
 import { useAppSettings } from '../../hooks/useAppSettings'
 import AddressAutocomplete from '../../components/AddressAutocomplete'
-import type { Place } from '../../lib/geoapify'
+import type { Place } from '../../lib/places'
 
 const inputClass =
   'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand'

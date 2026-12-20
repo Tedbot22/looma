@@ -60,6 +60,7 @@ const AdminService = lazyPage(() => import('./pages/admin/AdminService'))
 const AdminTeam = lazyPage(() => import('./pages/admin/AdminTeam'))
 const ComingSoon = lazyPage(() => import('./pages/ComingSoon'))
 const RiderDelivery = lazyPage(() => import('./pages/RiderDelivery'))
+const Help = lazyPage(() => import('./pages/Help'))
 import ScrollToTop from './components/ScrollToTop'
 import ErrorBoundary from './components/ErrorBoundary'
 import RouteSeo from './components/RouteSeo'
@@ -135,6 +136,16 @@ export default function App() {
 
         {/* Rider delivery page: no login, no store header/footer. The secret link is the credential. */}
         <Route path="/rider/:token" element={<RiderDelivery />} />
+
+        {/* Customer care as a full-screen page (phones use this instead of the floating window) */}
+        <Route
+          path="/help"
+          element={
+            <RequireAuth>
+              <Help />
+            </RequireAuth>
+          }
+        />
 
         {/* Everything inside Layout gets the shared header and footer */}
         <Route element={<Layout />}>

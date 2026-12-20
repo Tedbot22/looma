@@ -6,7 +6,9 @@
 // The result is saved as a "quote". Checkout then sends only the quote's id to place_order.
 //
 // Deploy:  npx supabase functions deploy delivery-quote --no-verify-jwt
-// Secret:  npx supabase secrets set GEOAPIFY_API_KEY=your-server-key
+// Secret:  npx supabase secrets set GOOGLE_MAPS_API_KEY=your-server-key
+//          (a SEPARATE key from the browser one: restrict it to the "Routes API" only. It can't be limited by
+//          website address, because this runs on Supabase, not in a browser.)
 // @ts-nocheck
 import { admin, corsHeaders, getUserFromRequest, json } from '../_shared/paystack.ts'
 
@@ -71,25 +73,34 @@ Deno.serve(async (req) => {
     return json({ error: 'Too many requests. Please wait a moment and try again.' }, 429)
   }
 
-  // ----- the real driving distance from the store to the customer (Geoapify routing) -----
-  // Geoapify wants waypoints as "lat,lon|lat,lon".
-  const key = Deno.env.get('GEOAPIFY_API_KEY')
+  // ----- the real driving distance from the store to the customer (Google Routes API) -----
+  const key = Deno.env.get('GOOGLE_MAPS_API_KEY')
   if (!key) {
-    console.error('GEOAPIFY_API_KEY secret is missing.')
+    console.error('GOOGLE_MAPS_API_KEY secret is missing.')
     return json({ error: 'Delivery pricing is temporarily unavailable.' }, 503)
   }
 
-  const url =
-    `https://api.geoapify.com/v1/routing?waypoints=${originLat},${originLon}|${lat},${lon}` +
-    `&mode=drive&apiKey=${key}`
-  const res = await fetch(url).catch(() => null)
+  const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Goog-Api-Key': key,
+      'X-Goog-FieldMask': 'routes.distanceMeters', // we only need the distance (keeps the request in the cheapest tier)
+    },
+    body: JSON.stringify({
+      origin: { location: { latLng: { latitude: originLat, longitude: originLon } } },
+      destination: { location: { latLng: { latitude: lat, longitude: lon } } },
+      travelMode: 'DRIVE',
+      routingPreference: 'TRAFFIC_UNAWARE', // a steady fee, not one that changes with rush hour
+    }),
+  }).catch(() => null)
   if (!res || !res.ok) {
-    console.error('Geoapify routing failed:', res?.status, await res?.text().catch(() => ''))
+    console.error('Google routing failed:', res?.status, await res?.text().catch(() => ''))
     return json({ error: "We couldn't measure the distance right now. Please try again." }, 502)
   }
 
   const route = await res.json().catch(() => null)
-  const meters = route?.features?.[0]?.properties?.distance
+  const meters = route?.routes?.[0]?.distanceMeters // missing when Google finds no driving route
   if (typeof meters !== 'number') {
     return json({ error: "We couldn't find a driving route to that address. Please choose another." }, 422)
   }
