@@ -11,7 +11,8 @@ import { callFunction } from './functions'
 
 // Asks the server to price delivery to one exact address. The quote is saved on the server and checkout
 // only sends its id, so the fee can never be changed from the browser.
-export const requestQuote = (args: { lat: number; lon: number; address: string; note?: string }) =>
+// weight_kg is optional and counts as 1 kg when left out.
+export const requestQuote = (args: { lat: number; lon: number; address: string; note?: string; weight_kg?: number }) =>
   callFunction<Quote>('delivery-quote', args)
 
 /* --------------------------- the customer's side --------------------------- */

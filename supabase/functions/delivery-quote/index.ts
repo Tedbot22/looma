@@ -1,7 +1,11 @@
 // Prices a delivery. The fee is worked out HERE, on the server, from the settings the owner
 // entered in the admin and the real driving distance, never from anything the browser claims.
 //
-//   fee = round( BASE_FEE + COST_PER_KM x distanceKm , to ROUND_TO )
+//   Base  = max( MinFare, Round50( (150 + D(distanceKm)) x Buffer x FuelFactor ) )
+//   fee   = Base + WeightFee
+//
+// The model itself is in ../_shared/fare.ts. The owner sets buffer, fuel share, the two petrol prices and the
+// minimum fare in Admin > Delivery. Weight is optional and counts as 1 kg when the app doesn't send one.
 //
 // The result is saved as a "quote". Checkout then sends only the quote's id to place_order.
 //
@@ -11,6 +15,7 @@
 //          website address, because this runs on Supabase, not in a browser.)
 // @ts-nocheck
 import { admin, corsHeaders, getUserFromRequest, json } from '../_shared/paystack.ts'
+import { calculateFare, DEFAULT_WEIGHT_KG } from '../_shared/fare.ts'
 
 const QUOTE_VALID_MINUTES = 30
 const MAX_QUOTES_PER_MINUTE = 20 // each quote costs a routing request, so don't let one account run up the bill
@@ -18,8 +23,13 @@ const MAX_QUOTES_PER_MINUTE = 20 // each quote costs a routing request, so don't
 // A setting that is empty or not a number counts as "not set up yet".
 const num = (v: string | undefined) => (v === undefined || v.trim() === '' ? NaN : Number(v))
 
-// Rounds to the nearest multiple, e.g. 837.5 with a step of 50 -> 850.
-const roundTo = (value: number, step: number) => (step > 0 ? Math.round(value / step) * step : Math.round(value))
+// An optional setting: blank or not a number means "use the model's default" (undefined).
+const opt = (v: string | undefined) => {
+  const n = num(v)
+  return Number.isNaN(n) ? undefined : n
+}
+
+const MAX_WEIGHT_KG = 500 // a sanity limit, so a typo can't create an absurd fee
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -33,6 +43,9 @@ Deno.serve(async (req) => {
   const lon = Number(body.lon)
   const address = String(body.address ?? '').trim()
   const note = String(body.note ?? '').trim().slice(0, 300)
+  // Weight in kg. Optional: missing, zero or not a number counts as 1 kg.
+  const rawWeight = Number(body.weight_kg)
+  const weightKg = Number.isFinite(rawWeight) && rawWeight > 0 ? Math.min(rawWeight, MAX_WEIGHT_KG) : DEFAULT_WEIGHT_KG
 
   if (!address || Number.isNaN(lat) || Number.isNaN(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     return json({ error: 'Please pick your address from the suggestions.' }, 400)
@@ -45,19 +58,18 @@ Deno.serve(async (req) => {
     .in('key', [
       'delivery_origin_lat',
       'delivery_origin_lon',
-      'delivery_base_fee',
-      'delivery_cost_per_km',
-      'delivery_round_to',
+      'delivery_buffer',
+      'delivery_fuel_share',
+      'delivery_petrol_now',
+      'delivery_petrol_calibrated',
+      'delivery_min_fare',
     ])
   const s = Object.fromEntries((rows ?? []).map((r) => [r.key as string, r.value as string]))
 
   const originLat = num(s.delivery_origin_lat)
   const originLon = num(s.delivery_origin_lon)
-  const baseFee = num(s.delivery_base_fee)
-  const costPerKm = num(s.delivery_cost_per_km)
-  const step = num(s.delivery_round_to)
 
-  if ([originLat, originLon, baseFee, costPerKm].some(Number.isNaN)) {
+  if ([originLat, originLon].some(Number.isNaN)) {
     console.error('Delivery pricing is not fully set up in Admin > Delivery.')
     return json({ error: "Home delivery isn't available right now. Please choose another option." }, 503)
   }
@@ -106,8 +118,15 @@ Deno.serve(async (req) => {
   }
 
   // ----- the formula -----
-  const distanceKm = meters / 1000
-  const fee = roundTo(baseFee + costPerKm * distanceKm, step)
+  const { fee } = calculateFare({
+    distanceKm: meters / 1000,
+    weightKg,
+    buffer: opt(s.delivery_buffer),
+    fuelShare: opt(s.delivery_fuel_share),
+    petrolNow: opt(s.delivery_petrol_now),
+    petrolCalibrated: opt(s.delivery_petrol_calibrated),
+    minFare: opt(s.delivery_min_fare),
+  })
 
   const expiresAt = new Date(Date.now() + QUOTE_VALID_MINUTES * 60_000).toISOString()
   const { data: quote, error } = await admin

@@ -11,12 +11,10 @@ export interface Quote {
 
 export const formatKm = (meters: number) => `${(meters / 1000).toFixed(1)} km`
 
-// The same formula the server uses, so the admin page can show an example before saving.
-// The server is the one that actually prices orders.
-export function calculateFee(baseFee: number, costPerKm: number, distanceKm: number, roundTo: number): number {
-  const raw = baseFee + costPerKm * distanceKm
-  return roundTo > 0 ? Math.round(raw / roundTo) * roundTo : Math.round(raw)
-}
+// The fare model. This is the very same code the server prices orders with, so the admin page can show
+// examples before saving. The server is the one that actually prices orders.
+export { calculateFare, DEFAULT_BUFFER, DEFAULT_FUEL_SHARE, DEFAULT_WEIGHT_KG } from '../../supabase/functions/_shared/fare'
+export type { Fare, FareInputs } from '../../supabase/functions/_shared/fare'
 
 // Opens Google Maps with the route from the store to the customer (no Google key needed).
 export function routeUrl(origin: { lat: number; lon: number }, destination: { lat: number; lon: number }) {

@@ -20,5 +20,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["supabase/functions/_shared/jobRunner.ts", "supabase/functions/_shared/pushJobs.ts", "supabase/functions/_shared/*.test.ts"]
+  "include": ["supabase/functions/_shared/fare.ts", "supabase/functions/_shared/jobRunner.ts", "supabase/functions/_shared/pushJobs.ts", "supabase/functions/_shared/*.test.ts"]
 }
