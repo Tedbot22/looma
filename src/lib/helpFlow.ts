@@ -297,7 +297,7 @@ export const FAQ: Record<FaqTopic, Faq> = {
         id: 'sold',
         label: 'The item I wanted is sold out',
         answer: () =>
-          'Most pieces are one of a kind, so once sold they are gone. On the product page, tap "Notify me if it\'s back in stock" in case it returns, and check the Shop sorted by Newest to see fresh arrivals.',
+          'Most pieces are one of a kind, so once sold they are gone. On the product page, tap "Notify me if it\'s back in stock" in case it returns, and check the Shop, which lists the newest arrivals first.',
       },
     ],
   },

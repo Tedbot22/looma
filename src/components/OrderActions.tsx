@@ -35,7 +35,7 @@ export default function OrderActions({
     onSuccess: (plan) => {
       if (plan.available.length === 0) {
         toast.message('These pieces are gone, so here are similar ones.')
-        navigate(plan.categoryId ? `/shop/${plan.categoryId}?sort=newest` : '/shop?sort=newest')
+        navigate(plan.categoryId ? `/shop/${plan.categoryId}` : '/shop')
         return
       }
       for (const a of plan.available) {
@@ -68,7 +68,7 @@ export default function OrderActions({
           className={btn}
           onClick={() =>
             void planBuyAgain(orderId)
-              .then((p) => navigate(p.categoryId ? `/shop/${p.categoryId}?sort=newest` : '/shop?sort=newest'))
+              .then((p) => navigate(p.categoryId ? `/shop/${p.categoryId}` : '/shop'))
               .catch((e) => toast.error(errorMessage(e)))
           }
         >

@@ -29,9 +29,9 @@ export default function FlashSaleRow({ max = 8 }: { max?: number }) {
         </div>
         <Link
           to="/flash-sale"
-          className="flex shrink-0 items-center gap-1.5 rounded-full border border-gray-300 px-4 py-2 text-sm font-medium hover:border-brand hover:text-brand"
+          className="flex shrink-0 items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1.5 text-xs font-medium hover:border-brand hover:text-brand"
         >
-          View all <ArrowRight size={15} />
+          View all <ArrowRight size={13} />
         </Link>
       </div>
       <ul className="no-scrollbar flex snap-x gap-4 overflow-x-auto pb-2 sm:gap-6">

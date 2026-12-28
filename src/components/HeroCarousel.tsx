@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import type { Banner } from '../lib/types'
 export type { Banner }
@@ -55,20 +55,17 @@ export default function HeroCarousel({ banners }: { banners: Banner[] }) {
       <div
         ref={scroller}
         onScroll={handleScroll}
-        className="flex aspect-[16/9] min-h-[200px] max-h-[380px] w-full snap-x snap-mandatory overflow-x-auto sm:aspect-[3/1] sm:min-h-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex aspect-[2/1] min-h-[170px] max-h-[280px] w-full snap-x snap-mandatory overflow-x-auto sm:aspect-[4/1] sm:min-h-[200px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {banners.map((b, i) => {
           const active = i === index
-          const hasText = !!(b.title || b.subtitle || b.button_label)
-          const internal = b.link_url?.startsWith('/')
-          const buttonClass =
-            'group/cta mt-2 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm sm:mt-5 sm:px-6 sm:py-3 font-semibold text-brand shadow-lg shadow-black/20 transition hover:bg-gray-100 active:scale-95'
-          const buttonInner = (
-            <>
-              {b.button_label}
-              <ArrowRight size={16} className="transition-transform group-hover/cta:translate-x-1" />
-            </>
-          )
+          const hasText = !!(b.title || b.subtitle)
+          // The whole slide is the link. Slides off screen are kept out of the tab order.
+          const linkProps = {
+            tabIndex: active ? 0 : -1,
+            'aria-label': b.title ?? `Open banner ${i + 1}`,
+            className: 'absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white',
+          }
           // Each piece of text rises in a little after the one before it.
           const rise = (delay: string) =>
             `transition duration-700 ease-out motion-reduce:transition-none ${delay} ${
@@ -96,32 +93,26 @@ export default function HeroCarousel({ banners }: { banners: Banner[] }) {
               />
 
               {hasText && (
-                <div className="absolute inset-0 flex items-end px-5 pb-11 sm:items-center sm:px-12 sm:pb-0 lg:px-20">
+                <div className="absolute inset-0 flex items-end px-5 pb-8 sm:items-center sm:px-12 sm:pb-0 lg:px-20">
                   <div className="max-w-xl text-white">
                     {b.title && (
-                      <h2 className={`text-xl font-bold leading-tight tracking-tight drop-shadow-sm min-[400px]:text-2xl sm:text-4xl lg:text-5xl ${rise('delay-100')}`}>
+                      <h2 className={`line-clamp-2 text-xl font-bold leading-tight tracking-tight drop-shadow-sm min-[400px]:text-2xl sm:text-4xl lg:text-5xl ${rise('delay-100')}`}>
                         {b.title}
                       </h2>
                     )}
                     {b.subtitle && (
                       <p className={`mt-1 line-clamp-1 max-w-md text-sm text-white/90 sm:mt-3 sm:line-clamp-none sm:text-lg ${rise('delay-200')}`}>{b.subtitle}</p>
                     )}
-                    {b.button_label && b.link_url && (
-                      <div className={rise('delay-300')}>
-                        {internal ? (
-                          <Link to={b.link_url} tabIndex={active ? 0 : -1} className={buttonClass}>
-                            {buttonInner}
-                          </Link>
-                        ) : (
-                          <a href={b.link_url} tabIndex={active ? 0 : -1} className={buttonClass} target="_blank" rel="noopener noreferrer">
-                            {buttonInner}
-                          </a>
-                        )}
-                      </div>
-                    )}
                   </div>
                 </div>
               )}
+
+              {b.link_url &&
+                (b.link_url.startsWith('/') ? (
+                  <Link to={b.link_url} {...linkProps} />
+                ) : (
+                  <a href={b.link_url} target="_blank" rel="noopener noreferrer" {...linkProps} />
+                ))}
             </div>
           )
         })}

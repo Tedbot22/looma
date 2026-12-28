@@ -111,7 +111,7 @@ export default function ProductPage() {
   if (!product) {
     return (
       <div className="py-20 text-center">
-        <p className="text-gray-500">This item isn't available anymore.</p>
+        <p className="text-gray-500">This item is no longer available.</p>
         <Link to="/shop" className="mt-3 inline-block font-medium text-brand underline">
           Back to shop
         </Link>

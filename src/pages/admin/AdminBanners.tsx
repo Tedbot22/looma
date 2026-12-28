@@ -40,7 +40,6 @@ function BannerCard({
 }) {
   const [title, setTitle] = useState(banner.title ?? '')
   const [subtitle, setSubtitle] = useState(banner.subtitle ?? '')
-  const [buttonLabel, setButtonLabel] = useState(banner.button_label ?? '')
   const [linkUrl, setLinkUrl] = useState(banner.link_url ?? '')
   const [busy, setBusy] = useState(false)
   const dialog = useDialog()
@@ -48,11 +47,9 @@ function BannerCard({
   const changed =
     title.trim() !== (banner.title ?? '') ||
     subtitle.trim() !== (banner.subtitle ?? '') ||
-    buttonLabel.trim() !== (banner.button_label ?? '') ||
     linkUrl.trim() !== (banner.link_url ?? '')
 
   async function save() {
-    if (buttonLabel.trim() && !linkUrl.trim()) return toast.error('A button needs a link. Add one, or clear the button text.')
     if (linkUrl.trim() && !validLink(linkUrl.trim())) {
       return toast.error('The link must be a page on the site, like /shop, or a full address starting with https://')
     }
@@ -62,7 +59,7 @@ function BannerCard({
       await updateBanner(banner.id, {
         title: title.trim() || null,
         subtitle: subtitle.trim() || null,
-        button_label: buttonLabel.trim() || null,
+        button_label: null, // banners have no button: the picture itself is the link
         link_url: linkUrl.trim() || null,
       })
     } catch (err) {
@@ -127,11 +124,7 @@ function BannerCard({
             <input className={inputClass} value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="New arrivals every week" />
           </div>
           <div>
-            <label className={labelClass}>Button text (optional)</label>
-            <input className={inputClass} value={buttonLabel} onChange={(e) => setButtonLabel(e.target.value)} placeholder="Shop now" />
-          </div>
-          <div>
-            <label className={labelClass}>Button goes to</label>
+            <label className={labelClass}>Tapping the banner opens (optional)</label>
             <input className={inputClass} value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="/shop" />
           </div>
         </div>

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { NavLink, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { SlidersHorizontal, X } from 'lucide-react'
-import { fetchFilterOptions, fetchSearchCandidates, fetchShopPage, SEARCH_CANDIDATE_LIMIT, SHOP_PAGE_SIZE, type ShopSort } from '../api/shop'
+import { ChevronDown, X } from 'lucide-react'
+import { fetchFilterOptions, fetchSearchCandidates, fetchShopPage, SEARCH_CANDIDATE_LIMIT, SHOP_PAGE_SIZE } from '../api/shop'
 import { conditionLabel, sortSizes } from '../lib/conditions'
 import { formatNaira } from '../lib/format'
 import { searchProducts } from '../lib/search'
@@ -16,11 +16,14 @@ import ErrorState from '../components/ErrorState'
 import { queryKeys } from '../api/queryKeys'
 
 const chipClass = ({ isActive }: { isActive: boolean }) =>
-  `whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+  `whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
     isActive
       ? 'border-brand bg-brand text-white'
       : 'border-gray-200 text-gray-600 hover:border-brand'
   }`
+
+type FilterKey = 'size' | 'color' | 'cond' | 'price'
+const MENU_WIDTH = 288
 
 const inputClass =
   'w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand'
@@ -31,12 +34,6 @@ const QUICK_RANGES = [
   { label: '₦2,000 to ₦5,000', min: '2000', max: '5000' },
   { label: '₦5,000 to ₦10,000', min: '5000', max: '10000' },
   { label: 'Over ₦10,000', min: '10000', max: '' },
-]
-
-const SORTS: { value: ShopSort; label: string }[] = [
-  { value: 'newest', label: 'Newest' },
-  { value: 'price_asc', label: 'Price: low to high' },
-  { value: 'price_desc', label: 'Price: high to low' },
 ]
 
 const csv = (value: string | null): string[] => (value ?? '').split(',').map((v) => v.trim()).filter(Boolean)
@@ -61,10 +58,6 @@ export default function Shop() {
   const minNum = toNumber(minParam)
   const maxNum = toNumber(maxParam)
   const hasPrice = minNum !== null || maxNum !== null
-  const sortParam = params.get('sort')
-  const chosenSort: ShopSort | null = SORTS.some((s) => s.value === sortParam) ? (sortParam as ShopSort) : null
-  // Browsing is newest first unless another order is chosen. A search keeps its best-match order until one is chosen.
-  const sort: ShopSort = chosenSort ?? 'newest'
   const sizesParam = params.get('size') ?? ''
   const colorsParam = params.get('color') ?? ''
   const condParam = params.get('cond') ?? ''
@@ -89,22 +82,13 @@ export default function Shop() {
     )
   }
 
-  function setSort(value: ShopSort) {
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
-        next.set('sort', value)
-        return next
-      },
-      { replace: true }
-    )
-  }
-
   // A new random number every time the shop page opens. The database uses it for the shuffle, so the
   // order stays the same from one page of results to the next.
   const [shuffleSeed] = useState(() => Math.floor(Math.random() * 2_147_483_647))
 
-  const [panelOpen, setPanelOpen] = useState(false)
+  const [openFilter, setOpenFilter] = useState<FilterKey | null>(null)
+  const [menuLeft, setMenuLeft] = useState(0)
+  const filterBar = useRef<HTMLDivElement>(null)
   const [minInput, setMinInput] = useState(minParam)
   const [maxInput, setMaxInput] = useState(maxParam)
   const [filterError, setFilterError] = useState<string | null>(null)
@@ -121,6 +105,7 @@ export default function Shop() {
       return
     }
     setFilterError(null)
+    setOpenFilter(null)
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev)
@@ -132,7 +117,6 @@ export default function Shop() {
       },
       { replace: true }
     )
-    setPanelOpen(false)
   }
 
   function clearAll() {
@@ -147,13 +131,40 @@ export default function Shop() {
     queryFn: fetchCategories,
   })
 
+  // A filter menu closes when you tap outside it or press Escape.
+  useEffect(() => {
+    if (!openFilter) return
+    const onPointer = (e: PointerEvent) => {
+      if (!filterBar.current?.contains(e.target as Node)) setOpenFilter(null)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenFilter(null)
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [openFilter])
+
+  // The menu sits under the pill that opened it, kept inside the screen. It lives outside the
+  // scrolling row, which would otherwise cut it off.
+  function toggleMenu(key: FilterKey, pill: HTMLElement) {
+    if (openFilter === key) return setOpenFilter(null)
+    const bar = filterBar.current!.getBoundingClientRect()
+    setMenuLeft(Math.max(0, Math.min(pill.getBoundingClientRect().left - bar.left, bar.width - MENU_WIDTH)))
+    setMinInput(minParam)
+    setMaxInput(maxParam)
+    setFilterError(null)
+    setOpenFilter(key)
+  }
+
   const term = q.replace(/\s+/g, ' ').trim()
   const searching = term !== ''
   const filters = useMemo(
-    () => ({ categoryId: categoryId ?? null, min: minNum, max: maxNum, sizes, colors, conditions, sort }),
-    [categoryId, minNum, maxNum, sizes, colors, conditions, sort]
+    () => ({ categoryId: categoryId ?? null, min: minNum, max: maxNum, sizes, colors, conditions, sort: 'newest' as const }),
+    [categoryId, minNum, maxNum, sizes, colors, conditions]
   )
-  const extraKey = [sort, sizesParam, colorsParam, condParam].join('|')
+  const extraKey = [sizesParam, colorsParam, condParam].join('|')
 
   const options = useQuery({
     queryKey: queryKeys.products.filterOptions(categoryId ?? null),
@@ -198,11 +209,8 @@ export default function Shop() {
         has(colors, (v) => v.color, p) &&
         (conditions.length === 0 || (!!p.condition && conditions.includes(p.condition)))
     )
-    if (chosenSort === 'price_asc') list = [...list].sort((a, b) => a.price - b.price)
-    else if (chosenSort === 'price_desc') list = [...list].sort((a, b) => b.price - a.price)
-    else if (chosenSort === 'newest') list = [...list].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
     return list
-  }, [candidates.data, term, sizes, colors, conditions, chosenSort])
+  }, [candidates.data, term, sizes, colors, conditions])
 
   // How many ranked search results are on screen. It starts again whenever the search or filters change.
   const resetKey = [term, categoryId ?? '', minNum, maxNum, extraKey].join('|')
@@ -247,6 +255,14 @@ export default function Shop() {
 
   const filtering = term !== '' || hasPrice || hasExtra
 
+  // Only filters that have something to choose from get a pill.
+  const menus = [
+    { key: 'size' as const, title: 'Size', count: sizes.length, has: options.data?.sizes.length },
+    { key: 'color' as const, title: 'Colour', count: colors.length, has: options.data?.colors.length },
+    { key: 'cond' as const, title: 'Condition', count: conditions.length, has: options.data?.conditions.length },
+    { key: 'price' as const, title: 'Price', count: hasPrice ? 1 : 0, has: 1 },
+  ].filter((m) => m.has)
+
   // A category page gets its own title for Google (the plain /shop page is handled in RouteSeo).
   const category = categoryId ? categories?.find((c) => c.id === categoryId) : undefined
   useSeo(
@@ -273,131 +289,106 @@ export default function Shop() {
       <div className="mb-5 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">{term ? `Results for “${q.trim()}”` : (category?.name ?? 'All items')}</h1>
 
-        <div className="flex shrink-0 items-center gap-2">
-        <select
-          aria-label="Sort by"
-          value={term !== '' && !chosenSort ? '' : sort}
-          onChange={(e) => setSort(e.target.value as ShopSort)}
-          className="rounded-full border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 outline-none hover:border-brand focus:border-brand"
-        >
-          {term !== '' && !chosenSort && (
-            <option value="" disabled>
-              Best match
-            </option>
-          )}
-          {SORTS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          onClick={() => {
-            setMinInput(minParam)
-            setMaxInput(maxParam)
-            setFilterError(null)
-            setPanelOpen((open) => !open)
-          }}
-          aria-expanded={panelOpen}
-          className={`flex shrink-0 items-center gap-2 rounded-full border px-5 py-2 text-sm font-medium ${
-            hasPrice || hasExtra || panelOpen ? 'border-brand text-brand' : 'border-gray-200 text-gray-600 hover:border-brand'
-          }`}
-        >
-          <SlidersHorizontal size={16} />
-          Filter
-          {(hasPrice || hasExtra) && <span className="h-2 w-2 rounded-full bg-brand" aria-label="Filter active" />}
-        </button>
-        </div>
       </div>
 
-      {panelOpen && (
-        <div className="mb-5 max-w-xl rounded-xl border border-gray-200 bg-white p-5">
-          {options.data && options.data.sizes.length > 0 && (
-            <OptionGroup title="Size" values={sortSizes(options.data.sizes)} selected={sizes} onToggle={(v) => toggleParam('size', v)} />
-          )}
-          {options.data && options.data.colors.length > 0 && (
-            <OptionGroup title="Colour" values={options.data.colors} selected={colors} onToggle={(v) => toggleParam('color', v)} />
-          )}
-          {options.data && options.data.conditions.length > 0 && (
-            <OptionGroup
-              title="Condition"
-              values={options.data.conditions}
-              label={conditionLabel}
-              selected={conditions}
-              onToggle={(v) => toggleParam('cond', v)}
-            />
-          )}
-          <p className="mb-3 text-sm font-semibold">Price (₦)</p>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-gray-500">Lowest</label>
-              <input className={inputClass} inputMode="numeric" placeholder="0" value={minInput} onChange={(e) => setMinInput(e.target.value)} />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-gray-500">Highest</label>
-              <input className={inputClass} inputMode="numeric" placeholder="No limit" value={maxInput} onChange={(e) => setMaxInput(e.target.value)} />
-            </div>
-          </div>
-
-          <div className="mt-3 flex flex-wrap gap-2">
-            {QUICK_RANGES.map((r) => (
+      {/* Filters appear only for a search: a sideways-scrolling row of drop-down pills. */}
+      {searching && (
+        <div ref={filterBar} className="relative mb-4">
+          <div
+            onScroll={() => setOpenFilter(null)}
+            className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
+          >
+            {menus.map((m) => (
               <button
-                key={r.label}
+                key={m.key}
                 type="button"
-                onClick={() => {
-                  setMinInput(r.min)
-                  setMaxInput(r.max)
-                  applyPrice(r.min, r.max)
-                }}
-                className="rounded-full border border-gray-200 px-3 py-1 text-xs font-medium text-gray-600 hover:border-brand hover:text-brand"
+                aria-expanded={openFilter === m.key}
+                onClick={(e) => toggleMenu(m.key, e.currentTarget)}
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium ${
+                  m.count > 0 || openFilter === m.key ? 'border-brand text-brand' : 'border-gray-200 text-gray-600 hover:border-brand'
+                }`}
               >
-                {r.label}
+                {m.title}
+                {m.count > 1 && ` (${m.count})`}
+                <ChevronDown size={14} className={openFilter === m.key ? 'rotate-180' : ''} />
               </button>
             ))}
           </div>
 
-          {filterError && <p className="mt-3 text-sm text-red-600">{filterError}</p>}
-
-          <div className="mt-4 flex gap-2">
-            <button
-              type="button"
-              onClick={() => applyPrice(minInput, maxInput)}
-              className="flex-1 rounded-lg bg-brand py-2.5 text-sm font-semibold text-white hover:bg-brand-light"
+          {openFilter && (
+            <div
+              style={{ left: menuLeft, width: MENU_WIDTH }}
+              className="absolute top-full z-30 mt-2 max-h-80 max-w-full overflow-y-auto rounded-xl border border-gray-200 bg-white p-4 shadow-lg"
             >
-              Apply
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMinInput('')
-                setMaxInput('')
-                applyPrice('', '')
-              }}
-              className="rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium hover:border-brand"
-            >
-              Clear price
-            </button>
-          </div>
+              {openFilter === 'size' && options.data && (
+                <OptionGroup values={sortSizes(options.data.sizes)} selected={sizes} onToggle={(v) => toggleParam('size', v)} />
+              )}
+              {openFilter === 'color' && options.data && (
+                <OptionGroup values={options.data.colors} selected={colors} onToggle={(v) => toggleParam('color', v)} />
+              )}
+              {openFilter === 'cond' && options.data && (
+                <OptionGroup values={options.data.conditions} label={conditionLabel} selected={conditions} onToggle={(v) => toggleParam('cond', v)} />
+              )}
+              {openFilter === 'price' && (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="text-xs font-medium text-gray-500">
+                      Lowest (₦)
+                      <input className={`mt-1 ${inputClass}`} inputMode="numeric" placeholder="0" value={minInput} onChange={(e) => setMinInput(e.target.value)} />
+                    </label>
+                    <label className="text-xs font-medium text-gray-500">
+                      Highest (₦)
+                      <input className={`mt-1 ${inputClass}`} inputMode="numeric" placeholder="No limit" value={maxInput} onChange={(e) => setMaxInput(e.target.value)} />
+                    </label>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {QUICK_RANGES.map((r) => (
+                      <button
+                        key={r.label}
+                        type="button"
+                        onClick={() => {
+                          setMinInput(r.min)
+                          setMaxInput(r.max)
+                          applyPrice(r.min, r.max)
+                        }}
+                        className="rounded-full border border-gray-200 px-3 py-1 text-xs font-medium text-gray-600 hover:border-brand hover:text-brand"
+                      >
+                        {r.label}
+                      </button>
+                    ))}
+                  </div>
+                  {filterError && <p className="mt-3 text-sm text-red-600">{filterError}</p>}
+                  <button
+                    type="button"
+                    onClick={() => applyPrice(minInput, maxInput)}
+                    className="mt-3 w-full rounded-lg bg-brand py-2.5 text-sm font-semibold text-white hover:bg-brand-light"
+                  >
+                    Apply
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       )}
 
-      {/* Category chips (scrollable on small screens). They keep the search and price filter. */}
-      <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
-        <NavLink to={`/shop${search}`} end className={chipClass}>
-          All
-        </NavLink>
-        {categories ? (
-          categories.map((c) => (
-            <NavLink key={c.id} to={`/shop/${c.id}${search}`} className={chipClass}>
-              {c.name}
-            </NavLink>
-          ))
-        ) : (
-          <ChipsSkeleton count={4} />
-        )}
-      </div>
+      {/* Category chips (scrollable on small screens). Hidden while searching. */}
+      {!searching && (
+        <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+          <NavLink to={`/shop${search}`} end className={chipClass}>
+            All
+          </NavLink>
+          {categories ? (
+            categories.map((c) => (
+              <NavLink key={c.id} to={`/shop/${c.id}${search}`} className={chipClass}>
+                {c.name}
+              </NavLink>
+            ))
+          ) : (
+            <ChipsSkeleton count={4} />
+          )}
+        </div>
+      )}
 
       {/* What is being applied, with a way to remove it */}
       {filtering && (
@@ -495,23 +486,19 @@ export default function Shop() {
   )
 }
 
-// A row of toggle chips for one filter (size, colour or condition).
+// The choices inside one drop-down (size, colour or condition).
 function OptionGroup({
-  title,
   values,
   selected,
   onToggle,
   label = (v: string) => v,
 }: {
-  title: string
   values: string[]
   selected: string[]
   onToggle: (value: string) => void
   label?: (value: string) => string
 }) {
   return (
-    <div className="mb-4">
-      <p className="mb-2 text-sm font-semibold">{title}</p>
       <div className="flex flex-wrap gap-2">
         {values.map((v) => {
           const on = selected.includes(v)
@@ -530,6 +517,5 @@ function OptionGroup({
           )
         })}
       </div>
-    </div>
   )
 }

@@ -1,27 +1,16 @@
 import { useState } from 'react'
+import fallbackLogo from '../assets/logo-fallback-light.png?inline'
 import { LOGO_SRC_2, STORE_NAME } from '../config'
 
 // The store logo as an image. Put your file in /public and point LOGO_SRC (see config.ts) at it.
-// If the file can't be found, a dashed "YOUR LOGO" box is shown instead, so the spot is always visible.
+// If the file can't load (e.g. a poor connection), a small copy built into the app is shown instead.
 // Change the size with the className, e.g. <Logo className="h-10" />.
 export default function Logo({ size = 100, className = 'h-8 sm:h-9' }: { size?: number, className?: string }) {
   const [missing, setMissing] = useState(false)
 
-  if (missing) {
-    return (
-      <span
-        role="img"
-        aria-label={STORE_NAME}
-        className={`flex w-32 items-center justify-center rounded-md border border-dashed border-gray-400 bg-gray-50 text-[11px] font-semibold uppercase tracking-widest text-gray-400 ${className}`}
-      >
-        Your logo
-      </span>
-    )
-  }
-
   return (
     <img
-      src={LOGO_SRC_2}
+      src={missing ? fallbackLogo : LOGO_SRC_2}
       alt={STORE_NAME}
       style={{width: size, height: size/2 }}
       onError={() => setMissing(true)}
