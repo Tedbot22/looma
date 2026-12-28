@@ -6,6 +6,7 @@ import { fetchEditableSitePages, saveSitePage, type EditableSitePage } from '../
 import { queryKeys } from '../../api/queryKeys'
 import { saveAppSettings } from '../../api/settings'
 import { useAppSettings } from '../../hooks/useAppSettings'
+import LogoPanel from './LogoPanel'
 import { ListSkeleton } from '../../components/Skeleton'
 
 const inputClass =
@@ -176,6 +177,7 @@ export default function AdminStore() {
         <p className="mt-1 text-sm text-gray-500">The details and pages that appear in the footer and across the site.</p>
       </div>
 
+      <LogoPanel />
       <StoreInfoForm />
 
       <section>

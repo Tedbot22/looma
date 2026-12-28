@@ -1,3 +1,4 @@
+import { useLogo } from '../hooks/useLogo'
 // PLACEHOLDER for the official Looma logo, used as the assistant's avatar in the support chat.
 // To use the real logo: put the image in /public (for example /public/logo.png), then replace the
 
@@ -6,7 +7,9 @@ import { LOGO_SRC_3, STORE_NAME } from "../config";
 
 // <span> below with:  <img src="/logo.png" alt={STORE_NAME} className={...} />
 export default function LoomaLogo({ size = 32, className = '' }: { size?: number; className?: string }) {
-    const [missing, setMissing] = useState(false)
+    const src = useLogo('logo_chat_url', LOGO_SRC_3)
+  const [failed, setFailed] = useState('') // remembered per address, so a new logo gets its own try
+  const missing = failed === src
     if (missing) {
     return (
        <span
@@ -21,9 +24,9 @@ export default function LoomaLogo({ size = 32, className = '' }: { size?: number
 
   return (
     <img
-      src={LOGO_SRC_3}
+      src={src}
       alt={STORE_NAME}
-      onError={() => setMissing(true)}
+      onError={() => setFailed(src)}
       className={`block w-auto rounded-full max-w-[33px] object-contain ${className}`}
     />
   )

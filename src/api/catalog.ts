@@ -14,7 +14,7 @@ export const fetchActiveBanners = (): Promise<Banner[]> =>
   unwrap(
     supabase
       .from('hero_banners')
-      .select('id, image_url, title, subtitle, button_label, link_url')
+      .select('id, image_url, mobile_image_url, title, subtitle, button_label, link_url')
       .eq('is_active', true)
       .order('sort_order')
   )

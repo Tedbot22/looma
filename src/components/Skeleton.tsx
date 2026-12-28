@@ -195,7 +195,7 @@ export function OrderSkeleton() {
 export function HeroSkeleton() {
   return (
     <Busy label="Loading" className="mb-10">
-      <Skeleton className="aspect-[2/1] min-h-[170px] max-h-[280px] w-full rounded-2xl sm:aspect-[4/1] sm:min-h-[200px] sm:rounded-3xl" />
+      <Skeleton className="aspect-[660/330] w-full rounded-2xl sm:aspect-[1247/356] sm:rounded-3xl" />
     </Busy>
   )
 }

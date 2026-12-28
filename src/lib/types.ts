@@ -34,6 +34,7 @@ export interface WishlistItem {
 export interface Banner {
   id: string
   image_url: string
+  mobile_image_url?: string | null
   title: string | null
   subtitle: string | null
   button_label: string | null

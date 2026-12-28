@@ -9,7 +9,7 @@ const SLIDE_MS = 5500 // keep in step with .hero-progress in index.css
 
 // The big banner at the top of the home page: images the owner uploads in the admin. It slides on its own
 // every few seconds, and also by swiping (phones), the arrows (desktop) or the progress bars underneath.
-// The text on a slide rises into place when the slide arrives, and the photo settles in with a slow zoom.
+// The text on a slide rises into place when the slide arrives,.
 export default function HeroCarousel({ banners }: { banners: Banner[] }) {
   const scroller = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
@@ -55,7 +55,7 @@ export default function HeroCarousel({ banners }: { banners: Banner[] }) {
       <div
         ref={scroller}
         onScroll={handleScroll}
-        className="flex aspect-[2/1] min-h-[170px] max-h-[280px] w-full snap-x snap-mandatory overflow-x-auto sm:aspect-[4/1] sm:min-h-[200px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex aspect-[660/330] w-full snap-x snap-mandatory overflow-x-auto sm:aspect-[1247/356] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {banners.map((b, i) => {
           const active = i === index
@@ -74,14 +74,16 @@ export default function HeroCarousel({ banners }: { banners: Banner[] }) {
 
           return (
             <div key={b.id} className="relative h-full w-full shrink-0 snap-center overflow-hidden" aria-hidden={!active}>
-              <img
-                src={b.image_url}
-                alt={b.title ?? `${i + 1} of ${count}`}
-                loading={i === 0 ? 'eager' : 'lazy'}
-                className={`h-full w-full object-cover transition-transform duration-[6000ms] ease-out motion-reduce:transition-none ${
-                  active ? 'scale-100' : 'scale-110 motion-reduce:scale-100'
-                }`}
-              />
+              {/* Phones get their own picture (2:1); wider screens get the 1247 x 356 one. */}
+              <picture>
+                <source media="(min-width: 640px)" srcSet={b.image_url} />
+                <img
+                  src={b.mobile_image_url || b.image_url}
+                  alt={b.title ?? `${i + 1} of ${count}`}
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  className="h-full w-full object-cover"
+                />
+              </picture>
 
               {/* Shading: from the left on wide screens (where the text sits), from the bottom on phones */}
               <div
@@ -96,12 +98,12 @@ export default function HeroCarousel({ banners }: { banners: Banner[] }) {
                 <div className="absolute inset-0 flex items-end px-5 pb-8 sm:items-center sm:px-12 sm:pb-0 lg:px-20">
                   <div className="max-w-xl text-white">
                     {b.title && (
-                      <h2 className={`line-clamp-2 text-xl font-bold leading-tight tracking-tight drop-shadow-sm min-[400px]:text-2xl sm:text-4xl lg:text-5xl ${rise('delay-100')}`}>
+                      <h2 className={`line-clamp-2 text-xl font-bold leading-tight tracking-tight drop-shadow-sm min-[400px]:text-2xl sm:text-3xl lg:text-5xl ${rise('delay-100')}`}>
                         {b.title}
                       </h2>
                     )}
                     {b.subtitle && (
-                      <p className={`mt-1 line-clamp-1 max-w-md text-sm text-white/90 sm:mt-3 sm:line-clamp-none sm:text-lg ${rise('delay-200')}`}>{b.subtitle}</p>
+                      <p className={`mt-1 line-clamp-1 max-w-md text-sm text-white/90 sm:mt-3 sm:text-base lg:line-clamp-2 lg:text-lg ${rise('delay-200')}`}>{b.subtitle}</p>
                     )}
                   </div>
                 </div>

@@ -21,6 +21,17 @@ export async function uploadProductImage(file: File, maxSize = 1200): Promise<st
   return supabase.storage.from(PRODUCT_BUCKET).getPublicUrl(path).data.publicUrl
 }
 
+// Logos stay PNG so a transparent background survives (product photos are turned into JPEG).
+export async function uploadLogo(file: File): Promise<string> {
+  const blob = await resizeImage(file, 600, 1, 'image/png')
+  const path = `logo-${crypto.randomUUID()}.png`
+
+  const { error } = await supabase.storage.from(PRODUCT_BUCKET).upload(path, blob, { contentType: 'image/png', cacheControl: ONE_YEAR })
+  if (error) throw error
+
+  return supabase.storage.from(PRODUCT_BUCKET).getPublicUrl(path).data.publicUrl
+}
+
 // Uploads one picked review photo or video into the customer's own folder and returns its public URL.
 export async function uploadReviewMedia(userId: string, item: PendingMedia): Promise<string> {
   const isImage = item.kind === 'image'

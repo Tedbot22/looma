@@ -33,7 +33,7 @@ describe('fetchActiveBanners', () => {
     await fetchActiveBanners()
     const [call] = fake.calls
     expect(call.target).toBe('hero_banners')
-    expect(steps(call)).toBe('select(id, image_url, title, subtitle, button_label, link_url) > eq(is_active, true) > order(sort_order)')
+    expect(steps(call)).toBe('select(id, image_url, mobile_image_url, title, subtitle, button_label, link_url) > eq(is_active, true) > order(sort_order)')
   })
 })
 

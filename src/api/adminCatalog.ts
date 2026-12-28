@@ -66,8 +66,15 @@ export const setBannerActive = (id: string, active: boolean) =>
 
 export const deleteBanner = (id: string) => run(supabase.from('hero_banners').delete().eq('id', id))
 
-export const addBanner = (imageUrl: string, sortOrder: number) =>
-  run(supabase.from('hero_banners').insert({ image_url: imageUrl, sort_order: sortOrder }))
+export const addBanner = (imageUrl: string, sortOrder: number, mobileUrl?: string) =>
+  run(
+    supabase
+      .from('hero_banners')
+      .insert({ image_url: imageUrl, sort_order: sortOrder, ...(mobileUrl && { mobile_image_url: mobileUrl }) })
+  )
+
+export const setBannerImage = (id: string, column: 'image_url' | 'mobile_image_url', url: string) =>
+  run(supabase.from('hero_banners').update({ [column]: url }).eq('id', id))
 
 // Saves a new order: each banner's position becomes its place in this list.
 export const reorderBanners = (banners: Pick<BannerRow, 'id' | 'image_url'>[]) =>
