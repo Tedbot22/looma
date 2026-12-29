@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as supabaseModule from '../lib/supabase'
 import { describe as steps, type FakeSupabase } from '../test/fakeSupabase'
-import { claimReferralCode, completeGoogleProfile, signInWithGoogle } from '../api/auth'
+import { claimReferralCode, completeGoogleProfile, signInWithGoogle, signInWithGoogleToken } from '../api/auth'
 
 const signInWithOAuth = vi.fn()
 const updateUser = vi.fn()
+const signInWithIdToken = vi.fn()
 
 vi.mock('../lib/supabase', async () => {
   const { fakeSupabase } = await import('../test/fakeSupabase')
   const fake = fakeSupabase()
   Object.assign(fake.client.auth, {
     signInWithOAuth: (...args: unknown[]) => signInWithOAuth(...args),
+    signInWithIdToken: (...args: unknown[]) => signInWithIdToken(...args),
     updateUser: (...args: unknown[]) => updateUser(...args),
   })
   return { supabase: fake.client, fake }
@@ -21,6 +23,7 @@ beforeEach(() => {
   vi.stubGlobal('window', { location: { origin: 'https://Looma.test' } }) // these tests run without a browser
   fake.reset()
   signInWithOAuth.mockReset().mockResolvedValue({ error: null })
+  signInWithIdToken.mockReset().mockResolvedValue({ error: null })
   updateUser.mockReset().mockResolvedValue({ error: null })
 })
 
@@ -40,6 +43,18 @@ describe('signInWithGoogle', () => {
   it('throws when Google cannot be opened', async () => {
     signInWithOAuth.mockResolvedValue({ error: new Error('provider is not enabled') })
     await expect(signInWithGoogle('/')).rejects.toThrow('provider is not enabled')
+  })
+})
+
+describe('signInWithGoogleToken', () => {
+  it('hands the Google token and the nonce to Supabase', async () => {
+    await signInWithGoogleToken('token', 'nonce')
+    expect(signInWithIdToken).toHaveBeenCalledWith({ provider: 'google', token: 'token', nonce: 'nonce' })
+  })
+
+  it('throws when Supabase rejects the token', async () => {
+    signInWithIdToken.mockResolvedValue({ error: new Error('bad token') })
+    await expect(signInWithGoogleToken('token', 'nonce')).rejects.toThrow('bad token')
   })
 })
 

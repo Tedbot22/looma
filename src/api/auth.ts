@@ -21,6 +21,12 @@ export async function signInWithGoogle(next: string): Promise<void> {
   if (error) throw error
 }
 
+// Finishes a sign-in done with Google's own button: swaps Google's ID token for a Looma session.
+export async function signInWithGoogleToken(token: string, nonce: string): Promise<void> {
+  const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token, nonce })
+  if (error) throw error
+}
+
 // Links the new account to whoever invited them. Returns false for an unknown code, your own code, or an account
 // that already has a referrer. The database decides; none of those should stop the signup.
 export const claimReferralCode = (code: string): Promise<boolean> =>

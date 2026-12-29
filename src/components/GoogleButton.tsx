@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { signInWithGoogle } from '../api/auth'
+import { signInWithGoogle, signInWithGoogleToken } from '../api/auth'
 import { errorMessage } from '../api/db'
+import { createNonce, GOOGLE_CLIENT_ID, loadGoogleIdentity } from '../lib/googleIdentity'
 
 // Google's "G" mark, in its brand colours (they must not be recoloured).
 function GoogleG() {
@@ -15,8 +16,8 @@ function GoogleG() {
   )
 }
 
-// "Continue with Google". Used on both the login and signup pages: Google decides whether it is a new or returning customer.
-export default function GoogleButton({ next }: { next: string }) {
+// The older way: send the whole page to Google through Supabase. Kept as a backup.
+function RedirectButton({ next }: { next: string }) {
   const [busy, setBusy] = useState(false)
 
   async function go() {
@@ -40,4 +41,66 @@ export default function GoogleButton({ next }: { next: string }) {
       {busy ? 'Opening Google…' : 'Continue with Google'}
     </button>
   )
+}
+
+interface Props {
+  next: string
+  onStart: () => void // called before the session is created, so the page knows Google is signing them in
+  onFail: () => void
+}
+
+// "Continue with Google". Used on both the login and signup pages: Google decides whether it is a new or returning customer.
+export default function GoogleButton({ next, onStart, onFail }: Props) {
+  const holder = useRef<HTMLDivElement>(null)
+  const [unavailable, setUnavailable] = useState(!GOOGLE_CLIENT_ID)
+  const handlers = useRef({ onStart, onFail })
+  useEffect(() => {
+    handlers.current = { onStart, onFail }
+  })
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return
+    let gone = false
+
+    Promise.all([loadGoogleIdentity(), createNonce()])
+      .then(([google, nonce]) => {
+        const element = holder.current
+        if (gone || !element) return
+        google.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          nonce: nonce.hashed,
+          callback: async ({ credential }) => {
+            handlers.current.onStart()
+            try {
+              await signInWithGoogleToken(credential, nonce.raw)
+            } catch (err) {
+              handlers.current.onFail()
+              const message = errorMessage(err)
+              toast.error(
+                /banned/i.test(message)
+                  ? 'This account has been deactivated. Contact us if you would like it reactivated.'
+                  : message
+              )
+            }
+          },
+        })
+        google.renderButton(element, {
+          theme: 'outline',
+          size: 'large',
+          text: 'continue_with',
+          logo_alignment: 'center',
+          width: Math.min(element.offsetWidth, 400), // Google's widest button
+        })
+      })
+      .catch(() => {
+        if (!gone) setUnavailable(true)
+      })
+
+    return () => {
+      gone = true
+    }
+  }, [])
+
+  if (unavailable) return <RedirectButton next={next} />
+  return <div ref={holder} className="flex min-h-11 w-full justify-center" />
 }

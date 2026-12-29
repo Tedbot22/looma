@@ -17,6 +17,7 @@ npm run dev
 | --- | --- |
 | `VITE_SUPABASE_URL` | Your Supabase project address |
 | `VITE_SUPABASE_ANON_KEY` | The project's public (anon) key |
+| `VITE_GOOGLE_CLIENT_ID` | Optional. The Google web OAuth client ID. Keeps Google sign-in on Looma's address. |
 | `VITE_SITE_URL` | Optional. The store's public address, used for sharing and Google. Vercel fills it in by itself. |
 
 ## Everyday commands

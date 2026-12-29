@@ -24,6 +24,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   const [params] = useSearchParams()
   const { user, loading, likelyLoggedIn } = useAuth()
   const next = safeNext(params.get('next'))
+  const [viaGoogle, setViaGoogle] = useState(false)
 
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
@@ -34,7 +35,8 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   const [submitting, setSubmitting] = useState(false)
 
   // Already logged in? Skip this page. While we are still confirming it, show nothing rather than flashing the form.
-  if (user) return <Navigate to={next} replace />
+  // A Google customer goes through the callback page first, which asks new ones for their phone number.
+  if (user) return <Navigate to={viaGoogle ? `/auth/callback?next=${encodeURIComponent(next)}` : next} replace />
   if (loading && likelyLoggedIn) return <p className="py-20 text-center text-gray-400">Loading…</p>
 
   async function handleSubmit(e: FormEvent) {
@@ -98,7 +100,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
       </p>
 
       <div className="mt-6">
-        <GoogleButton next={next} />
+        <GoogleButton next={next} onStart={() => setViaGoogle(true)} onFail={() => setViaGoogle(false)} />
       </div>
       <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wide text-gray-400">
         <span className="h-px flex-1 bg-gray-200" />
