@@ -70,9 +70,9 @@ export default function NotificationPrompt({ enabled }: { enabled: boolean }) {
             <Bell size={20} />
           </span>
           <div>
-            <h2 className="font-bold">Stay updated on your orders</h2>
+            <h2 className="font-bold">Get order updates</h2>
             <p className="mt-1 text-sm text-gray-600">
-              Get a notification from {STORE_NAME} when your order is confirmed, out for delivery or delivered.
+              Get a notification from {STORE_NAME} when your order is confirmed, in transit or delivered.
             </p>
           </div>
         </div>

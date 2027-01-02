@@ -83,7 +83,7 @@ export default function ForgotPassword() {
   return (
     <div className="mx-auto max-w-sm py-8">
       <h1 className="text-2xl font-bold">Forgot your password?</h1>
-      <p className="mt-1 text-sm text-gray-500">Enter your email and we'll send you a link to choose a new one.</p>
+      <p className="mt-1 text-sm text-gray-500">We'll email you a reset link.</p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-3">
         <input

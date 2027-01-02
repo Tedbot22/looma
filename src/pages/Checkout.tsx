@@ -197,7 +197,7 @@ export default function Checkout() {
     queryClient.setQueryData(queryKeys.delivery.quote(id, values.latitude, values.longitude, values.note?.trim() || null), previewQuote)
     chooseDelivery(`address:${id}`)
     setDialogOpen(false)
-    toast.success('Address saved to your profile')
+    toast.success('Address saved')
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -444,7 +444,7 @@ export default function Checkout() {
             onChange={(e) => setPhoneInput(e.target.value)}
             required
           />
-          <p className="text-xs text-gray-400">We'll call or message this number about your delivery.</p>
+          <p className="text-xs text-gray-400">For delivery updates.</p>
         </section>
 
         <section className="space-y-2">
@@ -453,7 +453,7 @@ export default function Checkout() {
           <div className="flex gap-2">
             <input
               className={`${inputClass} uppercase placeholder:normal-case`}
-              placeholder="Enter voucher code"
+              placeholder="Voucher code"
               value={codeInput}
               autoCapitalize="characters"
               autoComplete="off"
@@ -532,7 +532,7 @@ export default function Checkout() {
             />
             <span>
               <span className="block font-medium">Pay on delivery</span>
-              <span className="text-sm text-gray-500">When your order arrives, the rider gives you a one-time bank account. Pay the exact amount by transfer (no cash).</span>
+              <span className="text-sm text-gray-500">Transfer the exact amount to the account the courier gives you. No cash.</span>
             </span>
           </label>
 
@@ -545,9 +545,9 @@ export default function Checkout() {
               onChange={() => setMethod('online')}
             />
             <span>
-              <span className="block font-medium">Pay online (card / bank transfer)</span>
+              <span className="block font-medium">Pay online (card or bank transfer)</span>
               <span className="text-sm text-gray-500">
-                Secure payment by Paystack. Your items are reserved while you pay.
+                Secured by Paystack. Items are reserved while you pay.
               </span>
             </span>
           </label>

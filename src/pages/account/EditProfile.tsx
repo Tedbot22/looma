@@ -59,7 +59,7 @@ export default function EditProfile() {
     const ok = await dialog.confirm({
       title: 'Deactivate your account?',
       message:
-        "You’ll be logged out of all devices and won’t be able to log in or place orders until the store reactivates your account..",
+        "You’ll be logged out of all devices and won’t be able to log in or place orders until the store reactivates your account.",
       confirmLabel: 'Deactivate',
       danger: true,
     })

@@ -22,7 +22,7 @@ export default function DailyDeals() {
       <p className="mb-6 mt-1 text-sm text-gray-500"> </p>
 
       {pool.isLoading && <ProductGridSkeleton count={10} />}
-      {pool.error && <p className="text-red-600">Couldn't load the deals.</p>}
+      {pool.error && <p className="text-red-600">Couldn't load deals.</p>}
       {!pool.isLoading && items.length === 0 && <p className="text-gray-500">No deals right now. Check back soon.</p>}
 
       <div className={PRODUCT_GRID}>

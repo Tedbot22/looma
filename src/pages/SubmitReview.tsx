@@ -64,8 +64,8 @@ export default function SubmitReview() {
     return (
       <div className="mx-auto max-w-xl py-16 text-center">
         <CheckCircle2 className="mx-auto text-green-600" size={48} />
-        <h1 className="mt-3 text-2xl font-bold">{done ? 'Thank you for your review!' : "You've already reviewed this order"}</h1>
-        <p className="mt-1 text-gray-500">Your feedback helps other shoppers and helps us get better.</p>
+        <h1 className="mt-3 text-2xl font-bold">{done ? 'Thank you for your review' : "You've already reviewed this order"}</h1>
+        <p className="mt-1 text-gray-500">Your review helps other shoppers.</p>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
           <Link to="/reviews" className="rounded-lg border border-gray-200 px-6 py-3 font-medium hover:border-brand">
             Read store reviews
@@ -213,13 +213,13 @@ export default function SubmitReview() {
             <label htmlFor="review-message" className="font-semibold">
               Tell us more
             </label>
-            <p className="text-xs text-gray-500">{`What did you like, or what could we do better? (optional)`}</p>
+            <p className="text-xs text-gray-500">{`Comments (optional)`}</p>
             <textarea
               id="review-message"
               value={message}
               onChange={(e) => setMessage(e.target.value.slice(0, MAX_MESSAGE_LENGTH))}
               rows={5}
-              placeholder="Share your thoughts and experience about this item…"
+              placeholder="Write your review…"
               className="mt-2 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-brand"
             />
             <p className="mt-1 text-right text-xs text-gray-400">

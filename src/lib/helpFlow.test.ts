@@ -98,7 +98,7 @@ describe('answers about an order', () => {
     const a = orderAnswer('delivery', order({ status: 'delivered' }), ctx({ deliveredAt: { o1: '2026-12-17T09:00:00Z' } }))
     expect(a.needsAgent).toBe(true)
   })
-  it('lets the customer cancel until the order goes out for delivery', () => {
+  it('lets the customer cancel until the order is in transit', () => {
     expect(orderAnswer('cancel', order({ status: 'placed' }), ctx()).text).toMatch(/Cancel order/)
     expect(orderAnswer('cancel', order({ status: 'out_for_delivery' }), ctx()).text).toMatch(/can no longer be cancelled/)
     expect(orderAnswer('cancel', order({ status: 'delivered' }), ctx()).text).toMatch(/can't be cancelled/)

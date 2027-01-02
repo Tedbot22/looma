@@ -86,7 +86,7 @@ describe('ErrorBoundary', () => {
         <Bomb message={stale} />
       </ErrorBoundary>
     )
-    expect(screen.getByRole('alert').textContent).toContain('just been updated')
+    expect(screen.getByRole('alert').textContent).toContain('has been updated')
     expect(onReload).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: /reload page/i }))
     expect(onReload).toHaveBeenCalledTimes(2) // the button always works

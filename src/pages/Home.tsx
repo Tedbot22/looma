@@ -134,21 +134,21 @@ export default function Home() {
 
       {/* Today's deals always sit above Recently viewed and Recommended. */}
       {(pool.isLoading || deals.length > 0) && (
-        <Section title="Today's deals" subtitle="Fresh finds and price drops" to="/todays-deals">
+        <Section title="Today's deals" to="/todays-deals">
           {pool.isLoading ? <RowSkeleton /> : <Products items={deals} />}
         </Section>
       )}
 
       {/* Only when the customer has actually viewed something. */}
       {recent.hasAny && (recent.isLoading || recent.products.length > 0) && (
-        <Section title="Recently viewed" subtitle="Pick up where you left off" to="/recently-viewed">
+        <Section title="Recently viewed" to="/recently-viewed">
           {recent.isLoading ? <RowSkeleton /> : <Products items={recent.products.slice(0, ROW_MAX)} />}
         </Section>
       )}
 
       {/* Hidden when there is nothing to recommend (and while it is still loading, so it never flashes in and out). */}
       {!recommended.isLoading && picks.length > 0 && (
-        <Section title="Recommended for you" subtitle="Picked for you" to="/recommended">
+        <Section title="Recommended for you" to="/recommended">
           <Products items={picks} />
         </Section>
       )}

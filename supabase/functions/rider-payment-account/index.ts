@@ -109,7 +109,7 @@ Deno.serve(async (req) => {
   // Paystack wants an email for the customer.
   const { data: userData } = await admin.auth.admin.getUserById(order.user_id)
   const email = userData?.user?.email
-  if (!email) return json({ ok: false, code: 'NO_EMAIL', message: 'This customer has no email on file. Collect cash or contact Looma.' })
+  if (!email) return json({ ok: false, code: 'NO_EMAIL', message: 'This customer has no email on file. Contact Looma.' })
 
   const reference = `cod-${order.id}-${Date.now()}`
   const amountKobo = Math.round(Number(order.total) * 100)
@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
     return json({
       ok: false,
       code: 'TRANSFER_UNAVAILABLE',
-      message: 'Transfer payment is not available right now. Collect cash or contact Looma.',
+      message: 'Transfer payment is unavailable. Contact Looma.',
     })
   }
 

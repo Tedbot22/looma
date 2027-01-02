@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { setSearchOwner } from '../lib/recentSearches'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { detachThisDevice } from '../api/push'
@@ -55,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Tell the server this customer is around (drives the "we miss you" message). The database
   // writes at most once an hour, and a failure here must never get in the customer's way.
   const userId = session?.user?.id
+  setSearchOwner(userId)
   useEffect(() => {
     if (!userId) return
     let last = 0

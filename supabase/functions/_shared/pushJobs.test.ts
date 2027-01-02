@@ -56,14 +56,14 @@ const cartJob = (over: Record<string, unknown> = {}) =>
 describe('message wording', () => {
   it('first cart reminder names the item, or counts the others', () => {
     expect(cartMessage(1, { itemCount: 1, firstItem: 'Denim Jacket', hasLastOne: false })).toEqual({
-      title: 'Still thinking it over?',
-      body: "Your Denim Jacket is waiting in your cart. Finish your order whenever you're ready.",
+      title: 'Items in your cart',
+      body: "Your Denim Jacket is in your cart. Complete your order when ready.",
     })
     expect(cartMessage(1, { itemCount: 3, firstItem: 'Denim Jacket', hasLastOne: false }).body).toBe(
-      "Denim Jacket and 2 more items are waiting in your cart. Finish your order whenever you're ready."
+      "Denim Jacket and 2 more items are in your cart. Complete your order when ready."
     )
     expect(cartMessage(1, { itemCount: 2, firstItem: 'Cap', hasLastOne: false }).body).toBe(
-      "Cap and 1 more item are waiting in your cart. Finish your order whenever you're ready."
+      "Cap and 1 more item are in your cart. Complete your order when ready."
     )
   })
 
@@ -123,7 +123,7 @@ describe('push.customer', () => {
     const outcome = await t.handlers['push.customer'](cartJob())
     expect(outcome).toEqual({ type: 'done', result: { delivered: 1 } })
     expect(t.sent).toHaveLength(1)
-    expect(t.sent[0].payload).toMatchObject({ title: 'Still thinking it over?', tag: 'cart-reminder', url: '/cart' })
+    expect(t.sent[0].payload).toMatchObject({ title: 'Items in your cart', tag: 'cart-reminder', url: '/cart' })
     expect(t.sent[0].options).toEqual({ ttl: 12 * 3600, urgency: 'normal' })
     expect(t.state.logged).toEqual([['u1', 'cart_1', '2026-06-15T07:00:00+00:00']])
   })

@@ -89,7 +89,7 @@ export default function Footer() {
             <Logo />
           </Link>
           <p className="mt-3 max-w-sm text-sm text-gray-300">
-            Your go-to shop for thrift finds, bags, perfumes, jewelry and more.
+            Online thrift store for fashion, bags, perfumes and jewelry.
           </p>
 
           {contactLines.length > 0 && (

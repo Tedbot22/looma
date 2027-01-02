@@ -10,24 +10,24 @@ import { absoluteUrl, pageTitle, useSeo, type SeoOptions } from '../lib/seo'
 const PUBLIC_PAGES: Record<string, { title: string; description: string }> = {
   '/': { title: SEO_TITLE, description: SEO_DESCRIPTION },
   '/shop': {
-    title: pageTitle('Shop Thrift, Bags, Perfumes & More'),
-    description: `Browse thrift clothing, shoes, bags, perfumes, jewelry and more at ${STORE_NAME}. Great finds at low prices.`,
+    title: pageTitle('Shop Thrift Fashion, Bags & Perfumes Online'),
+    description: `Shop thrift clothing, shoes, bags, perfumes and jewelry at ${STORE_NAME}. Affordable prices and delivery to your door.`,
   },
   '/about': {
     title: pageTitle('About Us'),
-    description: `Learn about ${STORE_NAME}, your go-to online shop for thrift finds, bags, perfumes, jewelry and more.`,
+    description: `About ${STORE_NAME}, an online thrift store for fashion, bags, perfumes and jewelry in Nigeria.`,
   },
   '/faq': {
     title: pageTitle('Frequently Asked Questions'),
-    description: `Answers about ordering, delivery, payment and returns at ${STORE_NAME}.`,
+    description: `Help with orders, delivery, payment and returns at ${STORE_NAME}.`,
   },
   '/contact': {
     title: pageTitle('Contact Us'),
-    description: `Questions about an order or an item? Get in touch with ${STORE_NAME}.`,
+    description: `Contact ${STORE_NAME} about an order, item or delivery.`,
   },
   '/reviews': {
     title: pageTitle('Customer Reviews'),
-    description: `See what customers say about ${STORE_NAME}: item quality, value and delivery.`,
+    description: `Read customer reviews of ${STORE_NAME} on item quality, comfort, sizing and delivery.`,
   },
   '/privacy': { title: pageTitle('Privacy Policy'), description: `How ${STORE_NAME} protects your data.` },
   '/refund-policy': { title: pageTitle('Refund Policy'), description: `How returns and refunds work at ${STORE_NAME}.` },

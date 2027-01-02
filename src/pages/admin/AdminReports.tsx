@@ -132,9 +132,9 @@ export default function AdminReports() {
           </section>
 
           <section>
-            <h2 className="mb-2 font-semibold">Riders</h2>
+            <h2 className="mb-2 font-semibold">Couriers</h2>
             <Table
-              head={['Rider', 'Company', 'Assigned', 'Delivered', 'Problems', 'Avg. time']}
+              head={['Courier', 'Company', 'Assigned', 'Delivered', 'Problems', 'Avg. time']}
               rows={data.riders.map((r) => [r.name, r.company ?? '—', r.assigned, r.delivered, r.problems, r.avg_minutes === null ? '—' : `${r.avg_minutes} min`])}
               empty="No deliveries in this period."
             />

@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
   const store = Deno.env.get('STORE_NAME') ?? 'Looma'
   const minutes = Math.round(Number(data.expires_in_seconds) / 60)
   const text =
-    `${store}: your delivery code is ${data.otp}. Give it to your rider only when they are with you. ` +
+    `${store}: your delivery code is ${data.otp}. Give it to your courier only when they are with you. ` +
     `It works for ${minutes} minutes.`
 
   const sent = await sendSms(to, text)

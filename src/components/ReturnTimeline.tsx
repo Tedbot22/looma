@@ -61,7 +61,7 @@ export default function ReturnTimeline({ request, events }: { request: ReturnReq
   )
 }
 
-const riderLine = (note: string | null | undefined) => (note ? `Rider: ${note}` : undefined)
+const riderLine = (note: string | null | undefined) => (note ? `Courier: ${note}` : undefined)
 
 function Row({ label, done, current, failed, event, detail, last }: { label: string; done: boolean; current?: boolean; failed?: boolean; event?: ReturnEvent; detail?: string; last?: boolean }) {
   const dot = failed ? 'bg-red-600 text-white' : done ? 'bg-brand text-white' : 'border-2 border-gray-200 bg-white text-transparent'

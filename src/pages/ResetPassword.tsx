@@ -115,7 +115,7 @@ export default function ResetPassword() {
   return (
     <div className="mx-auto max-w-sm py-8">
       <h1 className="text-2xl font-bold">Choose a new password</h1>
-      <p className="mt-1 text-sm text-gray-500">Pick something you haven't used on this store before.</p>
+      <p className="mt-1 text-sm text-gray-500">Use a password you haven't used here before.</p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-3">
         <div className="relative">

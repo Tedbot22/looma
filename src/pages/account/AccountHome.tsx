@@ -57,29 +57,29 @@ export default function AccountHome() {
   const name = profile?.full_name || 'Your account'
 
   const menu: MenuItem[] = [
-    { to: '/account/orders', label: 'Orders', hint: 'Track and review your orders', icon: Package },
-    { to: '/account/vouchers', label: 'Vouchers', hint: activeVouchers > 0 ? `${activeVouchers} available` : 'Coupons you have earned', icon: Ticket },
+    { to: '/account/orders', label: 'Orders', hint: 'Track and review orders', icon: Package },
+    { to: '/account/vouchers', label: 'Vouchers', hint: activeVouchers > 0 ? `${activeVouchers} available` : 'Your earned vouchers', icon: Ticket },
     {
       to: '/account/wishlist',
       label: 'Wishlist',
-      hint: wishlist.length > 0 ? `${wishlist.length} saved` : 'Items you saved for later',
+      hint: wishlist.length > 0 ? `${wishlist.length} saved` : 'Saved items',
       icon: Heart,
     },
-    { to: '/account/recently-viewed', label: 'Recently viewed', hint: 'Pick up where you left off', icon: Clock },
-    { to: '/account/invite', label: 'Invite friends', hint: 'Share your link and earn rewards', icon: Gift },
-    { to: '/account/profile', label: 'Edit profile', hint: 'Name, phone and delivery locations', icon: User },
+    { to: '/account/recently-viewed', label: 'Recently viewed', hint: 'Items you viewed', icon: Clock },
+    { to: '/account/invite', label: 'Invite friends', hint: 'Earn vouchers', icon: Gift },
+    { to: '/account/profile', label: 'Edit profile', hint: 'Name, phone number and addresses', icon: User },
   ]
 
   const customerCare: MenuItem[] = [
-    { to: '/help', label: 'Chat with us', hint: 'Get help now from our virtual assistant', icon: MessageCircle },
+    { to: '/help', label: 'Chat with us', hint: 'Get help from our virtual assistant', icon: MessageCircle },
     { to: '/faq', label: 'FAQ', hint: 'Answers to common questions', icon: CircleHelp },
-    { to: '/contact', label: 'Contact us', hint: 'Get in touch with us', icon: Headset },
+    { to: '/contact', label: 'Contact us', hint: 'Phone, email and WhatsApp', icon: Headset },
   ]
 
   const legal: MenuItem[] = [
-    { to: '/about', label: 'About us', hint: 'Who we are', icon: Info },
+    { to: '/about', label: 'About us', hint: 'Our store', icon: Info },
     { to: '/privacy', label: 'Privacy Policy', hint: 'How we protect your data', icon: ShieldCheck },
-    { to: '/terms', label: 'Terms and Conditions', hint: 'Store guidelines', icon: FileText },
+    { to: '/terms', label: 'Terms and Conditions', hint: 'Terms of shopping', icon: FileText },
   ]
 
   async function handleSignOut() {

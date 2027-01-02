@@ -452,7 +452,7 @@ export default function SupportChat({ variant = 'widget', onExit }: { variant?: 
         onClose={isPage ? undefined : () => setOpen(false)}
         subtitle={
           view === 'home'
-            ? 'We usually reply instantly'
+            ? 'Replies instantly'
             : escalated
               ? agentName
                 ? `With ${agentName}`
@@ -541,7 +541,7 @@ export default function SupportChat({ variant = 'widget', onExit }: { variant?: 
             )}
 
             {surveyDue && (
-              <Menu title="How did we do?" note="Two quick questions help us improve our service.">
+              <Menu title="How did we do?" note="Answer two short questions.">
                 <button
                   type="button"
                   onClick={() => setView('survey')}
@@ -675,7 +675,7 @@ function Home({
   return (
     <div className="flex-1 overflow-y-auto px-5 py-5">
       <h2 className="text-2xl font-bold leading-tight">Hi{name ? ` ${name}` : ''},</h2>
-      <p className="text-gray-500">how can we help today?</p>
+      <p className="text-gray-500">how can we help?</p>
 
       {open ? (
         <button
@@ -758,7 +758,7 @@ function Survey({ onSubmit }: { onSubmit: (satisfied: boolean, resolved: boolean
     <div className="flex-1 space-y-6 overflow-y-auto p-5">
       <div>
         <h2 className="text-xl font-bold">How did we do?</h2>
-        <p className="mt-1 text-sm text-gray-500">Thank you for contacting us. Two quick questions help us look after you better.</p>
+        <p className="mt-1 text-sm text-gray-500">Thank you for contacting us. Please answer two short questions.</p>
       </div>
       <Question label="Were you satisfied with the support you received today?" value={satisfied} onChange={setSatisfied} />
       <Question label="Did we resolve your issue?" value={resolved} onChange={setResolved} />

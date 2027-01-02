@@ -5,7 +5,7 @@ import type { Order, OrderEvent } from '../lib/types'
 const STEPS: { key: Order['status']; label: string }[] = [
   { key: 'placed', label: 'Order placed' },
   { key: 'confirmed', label: 'Confirmed by the store' },
-  { key: 'out_for_delivery', label: 'Out for delivery' },
+  { key: 'out_for_delivery', label: 'In transit' },
   { key: 'delivered', label: 'Delivered' },
 ]
 

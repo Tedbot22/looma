@@ -2,7 +2,7 @@ import { Bell, BellOff } from 'lucide-react'
 import { useCustomerPush } from '../hooks/useCustomerPush'
 import InstallApp from './InstallApp'
 
-const WHAT = 'when your order is confirmed, out for delivery or delivered'
+const WHAT = 'when your order is confirmed, in transit or delivered'
 
 // "card" lives on the account page and shows every state.
 // "compact" is a small nudge on an order page and only appears when notifications are still off.

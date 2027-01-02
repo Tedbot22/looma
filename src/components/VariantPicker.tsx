@@ -12,7 +12,7 @@ interface Props {
 }
 
 // Colour then size, the way big marketplaces show it:
-//   Color: Black      [photo] [photo] [photo]
+//   Colour: Black      [photo] [photo] [photo]
 //   Size: M           Size guide >
 //                     [S] [M] [L] [XL]
 // Picking a colour keeps your size when that colour has it, and sold-out choices are crossed out.
@@ -56,7 +56,7 @@ export default function VariantPicker({ product, variants, selectedId, onSelect 
       {colors.length > 0 && (
         <div>
           <p className="mb-2 text-sm">
-            <span className="font-medium">Color:</span> <span className="text-gray-600">{activeColor}</span>
+            <span className="font-medium">Colour:</span> <span className="text-gray-600">{activeColor}</span>
           </p>
           <div className="flex flex-wrap gap-2.5">
             {colors.map((c) => {

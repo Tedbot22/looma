@@ -36,7 +36,7 @@ const STATUS_LABEL: Record<OrderWithItems['status'], string> = {
   pending_payment: 'Awaiting payment',
   placed: 'New',
   confirmed: 'Confirmed',
-  out_for_delivery: 'Out for delivery',
+  out_for_delivery: 'In transit',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
 }
@@ -91,9 +91,9 @@ export default function AdminOrders() {
   async function sendOut(order: AdminOrder) {
     const note = await dialog.prompt({
       title: `Send out order #${order.order_number}?`,
-      message: 'The customer will be told it is out for delivery. After this they can no longer cancel it.',
+      message: 'The customer will be told it is in transit. After this they can no longer cancel it.',
       label: 'Note for the customer (optional)',
-      placeholder: 'e.g. Rider name and phone number',
+      placeholder: 'e.g. Courier name and phone number',
       confirmLabel: 'Send out',
       multiline: true,
     })
@@ -107,8 +107,8 @@ export default function AdminOrders() {
       const ok = await dialog.confirm({
         title: 'Mark as delivered by hand?',
         message:
-          "A rider is assigned to this order. Marking it delivered by hand skips the customer's QR check, " +
-          "ends the rider's link, and is recorded as a manual override.",
+          "A courier is assigned to this order. Marking it delivered by hand skips the customer's QR check, " +
+          "ends the courier's link, and is recorded as a manual override.",
         confirmLabel: 'Mark delivered',
         danger: true,
       })
@@ -301,7 +301,7 @@ export default function AdminOrders() {
                     onClick={() => sendOut(order)}
                     className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700 disabled:opacity-60"
                   >
-                    Out for delivery
+                    In transit
                   </button>
                 )}
                 {(order.status === 'placed' || order.status === 'confirmed' || order.status === 'out_for_delivery') && (

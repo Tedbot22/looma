@@ -63,9 +63,9 @@ export function OrderReviewSection({ orderId, orderNumber }: { orderId: string; 
       <div className="flex items-center gap-3 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">
         <CheckCircle2 size={20} className="shrink-0 text-green-600" />
         <p>
-          Thanks for your review!{' '}
+          Thank you for your review{' '}
           <Link to="/reviews" className="font-medium underline">
-            See what others say
+            See all reviews
           </Link>
         </p>
       </div>

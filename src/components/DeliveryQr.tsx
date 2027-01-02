@@ -16,7 +16,7 @@ type Shown = { image: string; expiresAtMs: number }
 
 const ERRORS: Record<string, string> = {
   NO_ACTIVE_DELIVERY: 'There is no active delivery for this order right now.',
-  ALREADY_VERIFIED: 'Your delivery was already verified. Waiting for the rider to confirm.',
+  ALREADY_VERIFIED: 'Your delivery was already verified. Waiting for the courier to confirm.',
   TOO_MANY_CODES: "You've requested a lot of codes. Please wait a little while and try again.",
   ORDER_NOT_FOUND: "We couldn't find that order.",
   NOT_AUTHENTICATED: 'Please sign in again.',
@@ -56,7 +56,7 @@ export default function DeliveryQr({ orderId }: { orderId: string }) {
   useEffect(() => {
     if (!shown) return
     if (expired || delivery?.qr_verified || (delivery && !delivery.active)) setShown(null)
-    if (expired) setError('Code has expired. Request for a new one.')
+    if (expired) setError('Code expired. Request a new one.')
   }, [shown, expired, delivery])
 
   // Once the delivery is finished, refresh the order so the page shows "Delivered".
@@ -104,7 +104,7 @@ export default function DeliveryQr({ orderId }: { orderId: string }) {
 
   return (
     <section className="mt-6 rounded-xl border border-purple-200 bg-purple-50 p-4" aria-label="Delivery verification">
-      <p className="text-sm font-semibold text-purple-900">Your rider</p>
+      <p className="text-sm font-semibold text-purple-900">Your courier</p>
       <p className="mt-1 font-medium">{delivery.rider_name}</p>
       <a href={`tel:${delivery.rider_phone}`} className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-brand">
         <Phone size={14} /> {delivery.rider_phone}
@@ -115,7 +115,7 @@ export default function DeliveryQr({ orderId }: { orderId: string }) {
         <div role="status" className="mt-4 flex gap-3 rounded-lg bg-white p-3 text-sm text-green-800">
           <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-green-600" />
           <p>
-            <span className="font-semibold">Your code has been verified.</span> The rider is completing your delivery now.
+            <span className="font-semibold">Your code has been verified.</span> The courier is completing your delivery now.
           </p>
         </div>
       ) : shown ? (
@@ -126,7 +126,7 @@ export default function DeliveryQr({ orderId }: { orderId: string }) {
           <p className="mt-2 text-sm font-medium tabular-nums">
             Expires in {mins}:{secs}
           </p>
-          <p className="mt-1 text-xs text-gray-600">Present this QR code to the delivery rider for scanning and verification.</p>
+          <p className="mt-1 text-xs text-gray-600">Show this QR code to your delivery courier.</p>
         </div>
       ) : (
         <div className="mt-4">
@@ -137,14 +137,14 @@ export default function DeliveryQr({ orderId }: { orderId: string }) {
           >
             <QrCode size={18} /> {busy ? 'Creating your code…' : 'Show Delivery QR'}
           </button>
-          <p className="mt-2 text-xs text-gray-600">Present this QR code to the delivery rider for scanning and verification.</p>
+          <p className="mt-2 text-xs text-gray-600">Show this QR code to your delivery courier.</p>
         </div>
       )}
 
       {!delivery.qr_verified && (
         <p className="mt-3 flex gap-2 text-xs text-gray-600">
           <MessageSquareText size={14} className="mt-0.5 shrink-0" />
-          Can't show the QR? Tell your delivery rider. They can request a 6-digit code to the phone number on your order.
+          Can't show the QR? Tell your delivery courier. They can request a 6-digit code to the phone number on your order.
         </p>
       )}
 
@@ -156,8 +156,7 @@ export default function DeliveryQr({ orderId }: { orderId: string }) {
 
       <p className="mt-4 flex gap-2 text-xs text-gray-600">
         <ShieldAlert size={14} className="mt-0.5 shrink-0" />
-        Never send a screenshot or share a code with anyone except the delivery rider standing with you. Each code can only be
-        used once.
+        Share this code only with your courier, in person. Don&apos;t send screenshots. It works once.
       </p>
     </section>
   )

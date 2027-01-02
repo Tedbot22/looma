@@ -13,6 +13,7 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query'
 export const queryKeys = {
   categories: () => ['categories'] as const,
   banners: () => ['banners'] as const,
+  viewHistory: (userId: string | undefined) => ['view-history', userId] as const,
 
   products: {
     root: () => ['products'] as const,

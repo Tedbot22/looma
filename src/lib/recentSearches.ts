@@ -4,9 +4,15 @@
 const KEY = 'Looma:recent-searches'
 const MAX = 6
 
+// Each account has its own list; guests share the browser's.
+let owner = ''
+export function setSearchOwner(userId: string | undefined) {
+  owner = userId ? `:${userId}` : ''
+}
+
 export function getRecentSearches(): string[] {
   try {
-    const list = JSON.parse(localStorage.getItem(KEY) ?? '[]')
+    const list = JSON.parse(localStorage.getItem(KEY + owner) ?? '[]')
     return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string').slice(0, MAX) : []
   } catch {
     return []
@@ -15,7 +21,7 @@ export function getRecentSearches(): string[] {
 
 function save(list: string[]) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX)))
+    localStorage.setItem(KEY + owner, JSON.stringify(list.slice(0, MAX)))
   } catch {
     // Private mode or full storage: recent searches are a convenience, so just skip them.
   }

@@ -36,7 +36,7 @@ export default function Wishlist() {
       <div className="py-20 text-center">
         <Heart className="mx-auto text-gray-300" size={40} />
         <h1 className="mt-3 text-2xl font-semibold">Your wishlist is empty</h1>
-        <p className="mt-2 text-gray-400">Tap the heart on any item to save it for later.</p>
+        <p className="mt-2 text-gray-400">Tap the heart on an item to save it.</p>
         <Link
           to="/shop"
           className="mt-6 inline-block rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white"

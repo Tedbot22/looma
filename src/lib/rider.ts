@@ -62,7 +62,7 @@ export const DEAD_LINK_CODES = [
 export const MESSAGES: Record<string, { title: string; text: string }> = {
   LINK_INVALID: {
     title: 'This link isn\'t valid',
-    text: 'Check that you opened the full link you were sent. If it still fails, ask Looma for a new one.',
+    text: 'Open the full link you received, or ask Looma for a new one.',
   },
   LINK_REVOKED: {
     title: 'This link has been cancelled',
@@ -77,7 +77,7 @@ export const MESSAGES: Record<string, { title: string; text: string }> = {
     text: 'You don\'t need to deliver this order. Contact Looma if you think that\'s a mistake.',
   },
   REASSIGNED: {
-    title: 'This delivery was given to another rider',
+    title: 'This delivery was given to another courier',
     text: 'This link no longer works. Contact Looma if you were not expecting this.',
   },
   DELIVERY_FAILED: {
@@ -86,7 +86,7 @@ export const MESSAGES: Record<string, { title: string; text: string }> = {
   },
   ALREADY_DELIVERED: {
     title: 'This order has already been delivered',
-    text: 'Nothing more to do. Thank you!',
+    text: 'No further action needed.',
   },
   NETWORK: {
     title: 'No connection',
@@ -109,7 +109,7 @@ export const MESSAGES: Record<string, { title: string; text: string }> = {
     text: 'Please wait about 10 minutes, then try again.',
   },
   OTP_INVALID: {
-    title: 'Incorrect OTP code',
+    title: 'Incorrect code',
     text: 'Check the 6 digits with the customer and try again. If they have not asked for a code yet, ask them to tap "Can\'t use the QR?" in their account.',
   },
   OTP_EXPIRED: {
@@ -134,7 +134,7 @@ export const MESSAGES: Record<string, { title: string; text: string }> = {
   },
   NO_PHONE: {
     title: 'No usable phone number on this order',
-    text: 'We are unable to contact this customer directly. Please contact Looma for assistance with verifying the delivery.',
+    text: 'Contact Looma to verify this delivery.',
   },
   ALREADY_VERIFIED: {
     title: 'The customer is already verified',

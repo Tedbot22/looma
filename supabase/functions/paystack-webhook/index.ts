@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
       const orderId = event.data?.metadata?.order_id
       const reference = event.data?.reference
       if (orderId && reference) {
-        // cod-... = a pay-on-delivery order paid by transfer to a rider-generated account.
+        // cod-... = a pay-on-delivery order paid by transfer to a courier-generated account.
         const result = String(reference).startsWith('cod-')
           ? await verifyAndMarkTransferPaid(String(orderId), String(reference))
           : await verifyAndMarkPaid(String(orderId), String(reference))
@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
           orderId: event.data?.metadata?.order_id ?? null,
           reference: String(reference),
           kind: 'other',
-          detail: 'A bank transfer to a rider-generated account was rejected (wrong amount or flagged). The rider may need to generate a new account or take cash.',
+          detail: 'A bank transfer to a courier-generated account was rejected (wrong amount or flagged). The courier may need to generate a new account.',
           raw: event.data,
         })
       }

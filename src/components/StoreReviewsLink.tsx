@@ -25,7 +25,7 @@ export default function StoreReviewsLink() {
             </span>
           </div>
         ) : (
-          <p className="mt-1 text-sm text-gray-500">See what customers say about shopping with us</p>
+          <p className="mt-1 text-sm text-gray-500">Read reviews from other customers</p>
         )}
       </div>
       <span className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-brand">

@@ -26,7 +26,7 @@ export default function ReturnDialog({ orderId, orderNumber, onClose }: { orderI
   const send = useMutation({
     mutationFn: () => submitReturn({ userId: user!.id, orderId, itemIds: picked, reason, wants, details: details.trim(), photos }),
     onSuccess: () => {
-      toast.success("Request sent. We'll get back to you soon.")
+      toast.success("Request sent. We'll contact you.")
       void queryClient.invalidateQueries({ queryKey: ['my-returns'] })
       onClose()
     },

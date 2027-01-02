@@ -96,7 +96,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
     <div className="mx-auto max-w-sm py-8">
       <h1 className="text-2xl font-bold">{isSignup ? 'Create your account' : 'Welcome back'}</h1>
       <p className="mt-1 text-sm text-gray-500">
-        {isSignup ? 'Create an account to order, track deliveries and earn rewards.' : 'Log in to continue.'}
+        {isSignup ? 'Order, track deliveries and earn vouchers.' : 'Log in to your account.'}
       </p>
 
       <div className="mt-6">
@@ -120,7 +120,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
             />
             <input
               className={inputClass}
-              placeholder="Phone number (for delivery)"
+              placeholder="Phone number"
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
@@ -140,7 +140,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
         />
         <input
           className={inputClass}
-          placeholder="Password (min. 6 characters)"
+          placeholder={isSignup ? 'Password (at least 6 characters)' : 'Password'}
           type="password"
           autoComplete={isSignup ? 'new-password' : 'current-password'}
           minLength={6}
@@ -199,7 +199,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
       </form>
 
       <p className="mt-5 text-center text-sm text-gray-500">
-        {isSignup ? 'Already have an account?' : 'New here?'}{' '}
+        {isSignup ? 'Already have an account?' : 'New to Looma?'}{' '}
         <Link to={switchLink} className="font-medium text-brand underline">
           {isSignup ? 'Log in' : 'Create an account'}
         </Link>

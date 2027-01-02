@@ -166,7 +166,7 @@ function ReturnCard({ r, meId, role }: { r: AdminReturn; meId: string; role: Ret
             <ul className="space-y-1 text-sm">
               {r.legs.map((l) => (
                 <li key={l.id} className={l.status === 'failed' ? 'text-gray-400 line-through' : 'text-gray-700'}>
-                  {l.kind === 'pickup' ? 'Pickup' : 'Replacement'} rider: <span className="font-medium">{l.rider_name}</span>
+                  {l.kind === 'pickup' ? 'Pickup' : 'Replacement'} courier: <span className="font-medium">{l.rider_name}</span>
                   {l.rider_phone ? ` · ${l.rider_phone}` : ''}
                   {l.company ? ` · ${l.company}` : ''} ({l.status === 'done' ? 'done' : l.status === 'failed' ? 'changed' : 'on it'})
                 </li>
@@ -219,13 +219,13 @@ function ReturnCard({ r, meId, role }: { r: AdminReturn; meId: string; role: Ret
                 </>
               )}
               {(r.status === 'approved' || r.status === 'pickup_assigned' || r.status === 'replacement_assigned' || r.status === 'replacement_out') && (
-                <RiderFields rider={rider} setRider={setRider} legend={r.status === 'approved' || r.status === 'pickup_assigned' ? 'Pickup rider' : 'Delivery rider for the replacement'} />
+                <RiderFields rider={rider} setRider={setRider} legend={r.status === 'approved' || r.status === 'pickup_assigned' ? 'Pickup courier' : 'Delivery courier for the replacement'} />
               )}
-              {r.status === 'approved' && <Action label="Assign pickup rider" busy={step.isPending} onClick={() => step.mutate({ to: 'pickup_assigned', data: riderData() })} primary />}
+              {r.status === 'approved' && <Action label="Assign pickup courier" busy={step.isPending} onClick={() => step.mutate({ to: 'pickup_assigned', data: riderData() })} primary />}
               {r.status === 'pickup_assigned' && (
                 <div className="flex flex-wrap gap-2">
                   <Action label="Mark picked up" busy={step.isPending} onClick={() => step.mutate({ to: 'picked_up' })} primary />
-                  <Action label="Change rider" busy={step.isPending} onClick={() => step.mutate({ to: 'pickup_assigned', data: riderData() })} />
+                  <Action label="Change courier" busy={step.isPending} onClick={() => step.mutate({ to: 'pickup_assigned', data: riderData() })} />
                 </div>
               )}
               {r.status === 'picked_up' && <Action label="Mark received at the store" busy={step.isPending} onClick={() => step.mutate({ to: 'received' })} primary />}
@@ -255,7 +255,7 @@ function ReturnCard({ r, meId, role }: { r: AdminReturn; meId: string; role: Ret
               {r.status === 'replacement_out' && (
                 <div className="flex flex-wrap gap-2">
                   <Action label="Replacement delivered, complete" busy={step.isPending} onClick={() => step.mutate({ to: 'completed' })} primary />
-                  <Action label="Change rider" busy={step.isPending} onClick={() => step.mutate({ to: 'replacement_out', data: riderData() })} />
+                  <Action label="Change courier" busy={step.isPending} onClick={() => step.mutate({ to: 'replacement_out', data: riderData() })} />
                 </div>
               )}
               {(r.status === 'completed' || r.status === 'rejected') && <p className="text-sm text-gray-500">This return is closed.</p>}
@@ -305,7 +305,7 @@ function RiderFields({ rider, setRider, legend }: { rider: { name: string; phone
     <div className="space-y-2">
       <p className="text-sm font-medium">{legend}</p>
       <div className="grid gap-2 sm:grid-cols-3">
-        <input className={input} placeholder="Rider name" value={rider.name} onChange={(e) => setRider({ ...rider, name: e.target.value })} />
+        <input className={input} placeholder="Courier name" value={rider.name} onChange={(e) => setRider({ ...rider, name: e.target.value })} />
         <input className={input} placeholder="Phone" value={rider.phone} onChange={(e) => setRider({ ...rider, phone: e.target.value })} />
         <input className={input} placeholder="Company (optional)" value={rider.company} onChange={(e) => setRider({ ...rider, company: e.target.value })} />
       </div>

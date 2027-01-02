@@ -98,7 +98,7 @@ export default function Invite() {
             to="/account/vouchers"
             className="mt-4 block rounded-lg bg-green-50 px-4 py-3 text-sm font-medium text-green-800 hover:bg-green-100"
           >
-            🎉 You've earned {earned.length} {earned.length === 1 ? 'voucher' : 'vouchers'}
+            You've earned {earned.length} {earned.length === 1 ? 'voucher' : 'vouchers'}
             {available > 0 ? ` (${available} available)` : ''}. See your vouchers →
           </Link>
         )}
@@ -112,7 +112,7 @@ export default function Invite() {
             </button>
           </div>
           <p className="mt-1 text-xs text-gray-400">
-            Your refferal code: <span className="font-mono font-semibold">{profile.referral_code}</span>
+            Your referral code: <span className="font-mono font-semibold">{profile.referral_code}</span>
           </p>
 
           <div className="mt-3 flex gap-2">

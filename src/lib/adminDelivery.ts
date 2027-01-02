@@ -45,7 +45,7 @@ export const ACTIVE_STATUSES: AssignmentStatus[] = ['assigned', 'out_for_deliver
 
 export const ASSIGNMENT_LABEL: Record<AssignmentStatus, string> = {
   assigned: 'Assigned',
-  out_for_delivery: 'Out for delivery',
+  out_for_delivery: 'In transit',
   qr_verified: 'QR verified',
   delivered: 'Delivered',
   failed: 'Delivery failed',
@@ -64,13 +64,13 @@ export const ASSIGNMENT_STYLE: Record<AssignmentStatus, string> = {
 }
 
 export const EVENT_LABEL: Record<string, string> = {
-  rider_assigned: 'Rider assigned',
+  rider_assigned: 'Courier assigned',
   link_generated: 'Delivery link created',
   link_revoked: 'Old delivery link revoked',
-  rider_opened: 'Rider opened the link',
-  delivery_started: 'Rider picked up the package',
+  rider_opened: 'Courier opened the link',
+  delivery_started: 'Courier picked up the package',
   qr_generated: 'Customer showed a QR code',
-  otp_requested: 'Rider asked for a 6-digit code by SMS',
+  otp_requested: 'Courier asked for a 6-digit code by SMS',
   otp_sms_sent: 'Code texted to the customer',
   otp_sms_failed: 'Code text could not be sent',
   qr_verification_failed: 'Customer check rejected',
@@ -79,7 +79,7 @@ export const EVENT_LABEL: Record<string, string> = {
   delivery_completed: 'Delivery completed',
   delivery_failed: 'Delivery failed',
   assignment_cancelled: 'Assignment cancelled',
-  rider_reassigned: 'Rider reassigned',
+  rider_reassigned: 'Courier reassigned',
   manual_override: 'Marked delivered by hand (no QR check)',
 }
 
@@ -107,10 +107,10 @@ export function eventDetail(e: DeliveryEvent): string | null {
 
 const ERROR_TEXT: Record<string, string> = {
   NOT_ADMIN: "You don't have permission to do that.",
-  INVALID_RIDER_DETAILS: "Enter the rider's full name and a valid phone number.",
+  INVALID_RIDER_DETAILS: "Enter the courier's full name and a valid phone number.",
   ORDER_NOT_FOUND: "We couldn't find that order.",
   ORDER_NOT_ASSIGNABLE: "This order can't be assigned (it may be unpaid, delivered or cancelled).",
-  ALREADY_ASSIGNED: 'This order already has a rider. Use Reassign to change them.',
+  ALREADY_ASSIGNED: 'This order already has a courier. Use Reassign to change them.',
   ASSIGNMENT_CLOSED: 'That assignment has already ended. Refresh the page.',
 }
 

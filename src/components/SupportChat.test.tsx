@@ -143,7 +143,7 @@ describe("the assistant's menus", () => {
     mount()
     await waitFor(() => expect((screen.getByRole('button', { name: /Delivery/ }) as HTMLButtonElement).disabled).toBe(false))
     fireEvent.click(screen.getByRole('button', { name: /Delivery/ }))
-    fireEvent.click(await screen.findByRole('button', { name: 'What happens when the rider arrives?' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'What happens when the courier arrives?' }))
     expect(await screen.findByText('Did that answer your question?')).toBeTruthy()
     const saved = state.guided.flat() as { role: string; content: string }[]
     expect(saved.some((m) => m.role === 'assistant' && /QR code/.test(m.content))).toBe(true)

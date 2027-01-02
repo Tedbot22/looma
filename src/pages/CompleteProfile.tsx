@@ -67,7 +67,7 @@ export default function CompleteProfile() {
         /* storage blocked: nothing to clear */
       }
       await queryClient.invalidateQueries({ queryKey: queryKeys.account.profile(user!.id) })
-      toast.success(referralApplied ? 'Account ready. Referral applied.' : 'Account ready.')
+      toast.success(referralApplied ? 'Account created.' : 'Account created.')
       navigate(next, { replace: true })
     } catch (err) {
       toast.error(errorMessage(err))
@@ -79,12 +79,12 @@ export default function CompleteProfile() {
   return (
     <div className="mx-auto max-w-sm py-8">
       <h1 className="text-2xl font-bold">{firstName ? `Welcome, ${firstName}` : 'Welcome'}</h1>
-      <p className="mt-1 text-sm text-gray-500">One last step: add a phone number so we can reach you about deliveries.</p>
+      <p className="mt-1 text-sm text-gray-500">Add your phone number for delivery updates.</p>
 
       <form onSubmit={save} className="mt-6 space-y-3">
         <input
           className={inputClass}
-          placeholder="Phone number (for delivery)"
+          placeholder="Phone number"
           type="tel"
           autoComplete="tel"
           value={phone}

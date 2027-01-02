@@ -257,7 +257,7 @@ export default function RiderDeliveryPage() {
           tone="green"
           icon={<CheckCircle2 size={26} />}
           title={view.already ? 'This order has already been delivered' : 'Delivery complete'}
-          text={view.already ? 'Nothing more to do. Thank you!' : 'The order is recorded as delivered. Thank you!'}
+          text={view.already ? 'No further action needed.' : 'This order is marked as delivered.'}
         />
       </Shell>
     )
@@ -317,7 +317,7 @@ export default function RiderDeliveryPage() {
           {a.dispatch_company ? ` · ${a.dispatch_company}` : ''}
         </p>
         <p className="mt-2 text-xs text-gray-400">
-          Not you? Don't continue: this link is for one rider only.{' '}
+          Not you? Don't continue. This link is for one courier only.{' '}
           <a
             href={whatsappLink(`Hi, I received a delivery link for order #${o.order_number} but I am not ${a.rider_name}.`)}
             target="_blank"
@@ -334,7 +334,7 @@ export default function RiderDeliveryPage() {
           tone="amber"
           icon={<Banknote size={22} />}
           title={`Customer must pay ${formatNaira(o.amount_to_collect)} by transfer`}
-          text="Do not accept cash. Generate the transfer account below and confirm delivery only after payment is verified."
+          text="No cash. Create the transfer account below and confirm delivery after payment is received."
         />
       )}
 
@@ -430,14 +430,14 @@ export default function RiderDeliveryPage() {
                 {!otpSent ? (
                   <>
                     <p className="text-xs text-gray-500">
-                      We'll send an OTP to the phone number on this order. The customer will read it out to you.
+                      We will text a code to the customer. Ask them to read it to you.
                     </p>
                     <button
                       disabled={busy}
                       onClick={sendOtp}
                       className="w-full rounded-lg bg-brand px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
                     >
-                      {busy ? 'Sending…' : "Send the customer an OTP"}
+                      {busy ? 'Sending…' : "Send code to customer"}
                     </button>
                   </>
                 ) : (
@@ -531,7 +531,7 @@ export default function RiderDeliveryPage() {
               onChange={(e) => setFailNote(e.target.value)}
               maxLength={200}
               rows={2}
-              placeholder="Anything else the store should know (optional)"
+              placeholder="Additional details (optional)"
               className="w-full rounded-lg border border-gray-300 p-2 text-sm"
             />
             <p className="text-xs text-gray-600">

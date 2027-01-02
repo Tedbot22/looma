@@ -62,7 +62,7 @@ function RatingSummary({
   )
 }
 
-// "What customers say": how people answered each quick question, as a single coloured bar.
+// "Customer reviews": how people answered each quick question, as a single coloured bar.
 function QuestionBreakdown({ stats }: { stats: ReviewStats }) {
   const rows = REVIEW_QUESTIONS.flatMap((q) => {
     const counts = stats[q.key]
@@ -73,7 +73,7 @@ function QuestionBreakdown({ stats }: { stats: ReviewStats }) {
 
   return (
     <section className="mt-8 rounded-2xl bg-gray-50 p-5">
-      <h2 className="font-semibold">What customers say</h2>
+      <h2 className="font-semibold">Customer reviews</h2>
       <div className="mt-4 grid gap-5 sm:grid-cols-2">
         {rows.map(({ q, counts, total }) => {
           const positive = q.options.filter((o) => o.tone !== 'low').reduce((sum, o) => sum + (counts[o.value] ?? 0), 0)
@@ -130,7 +130,7 @@ export default function Reviews() {
       </Link>
       <h1 className="text-2xl font-bold">Customer reviews</h1>
       <p className="mt-1 text-sm text-gray-500">
-         Feedback from customers whose orders were delivered.
+         Reviews from delivered orders.
       </p>
 
       {stats.isLoading && <Skeleton className="mt-6 h-40 w-full rounded-2xl" />}
@@ -139,7 +139,7 @@ export default function Reviews() {
       {stats.data && stats.data.count === 0 && (
         <div className="mt-10 rounded-2xl border border-dashed border-gray-300 py-16 text-center">
           <p className="font-medium">No reviews yet</p>
-          <p className="mt-1 text-sm text-gray-500">After your order is delivered, you'll be invited to share how it went.</p>
+          <p className="mt-1 text-sm text-gray-500">You can leave a review after your order is delivered.</p>
           <Link to="/shop" className="mt-4 inline-block font-medium text-brand underline">
             Start shopping
           </Link>

@@ -9,7 +9,7 @@ import { corsHeaders, getUserFromRequest, isAdminUser, json, openIssue, admin, r
 const ERRORS: Record<string, [number, string]> = {
   ORDER_NOT_FOUND: [404, 'Order not found.'],
   ORDER_CLOSED: [409, 'This order is already delivered or cancelled.'],
-  TOO_LATE: [409, 'This order is already out for delivery, so it can no longer be cancelled here. Please contact customer care.'],
+  TOO_LATE: [409, 'This order is already in transit, so it can no longer be cancelled here. Please contact customer care.'],
 }
 
 // Tells the owner (push + email) that an order was cancelled. Best effort: never blocks the cancel.

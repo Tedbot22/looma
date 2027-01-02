@@ -256,7 +256,7 @@ export const countOpenReturns = async (): Promise<number> => {
 export function returnStepProblem(message: string): string {
   if (message.includes('NOT_YOUR_RETURN')) return 'This return is assigned to someone else.'
   if (message.includes('BAD_STEP')) return 'That step is not allowed from here. Refresh and try again.'
-  if (message.includes('RIDER_REQUIRED')) return "Enter the rider's name."
+  if (message.includes('RIDER_REQUIRED')) return "Enter the courier's name."
   if (message.includes('AMOUNT_REQUIRED')) return 'Enter the amount you refunded.'
   if (message.includes('REASON_REQUIRED')) return 'Give a short reason. The customer is sent it.'
   if (message.includes('NOT_ALLOWED')) return "You can't change returns."

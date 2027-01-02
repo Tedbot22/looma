@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchPurchaseHistory } from '../api/orders'
-import { getViewStats } from '../lib/recentlyViewed'
+import { useViewHistory } from './useViewHistory'
 import { getSessionSeed, recommend, type Interactions } from '../lib/recommend'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
@@ -20,7 +20,7 @@ export function useProductPool() {
   })
 }
 
-// Gathers what this customer has done (views on this device, wishlist, cart and, when logged in, past
+// Gathers what this customer has done (their views, wishlist, cart and, when logged in, past
 // purchases) in the shape the recommendation algorithm wants. Used by both "Recommended for you" and the
 // product page's "You may also like".
 export function useCustomerInteractions(): Interactions {
@@ -28,8 +28,7 @@ export function useCustomerInteractions(): Interactions {
   const { items: wishlist } = useWishlist()
   const { items: cart } = useCart()
 
-  // Read once when the page opens: the picks shouldn't shuffle while someone is browsing the page.
-  const [views] = useState(getViewStats)
+  const { stats: views } = useViewHistory()
 
   // What this customer has actually bought (cancelled orders don't count).
   const purchases = useQuery({

@@ -20,7 +20,7 @@ export default function FlashSale() {
       </h1>
       {sale && items.length > 0 && (
         <p className="mb-6 mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-500">
-          This round ends in <Countdown remaining={remaining} />. Prices and picks change every round, so grab what you love.
+          This round ends in <Countdown remaining={remaining} />. Prices and items change each round.
         </p>
       )}
       {isLoading && <ProductGridSkeleton count={8} />}

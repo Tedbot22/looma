@@ -269,7 +269,7 @@ export default function Shop() {
     category
       ? {
           title: pageTitle(`Shop ${category.name}`),
-          description: `Shop ${category.name.toLowerCase()} at ${STORE_NAME}. Great finds at low prices, delivered to you.`,
+          description: `Shop ${category.name.toLowerCase()} online at ${STORE_NAME}. Affordable prices and delivery to your door.`,
           path: `/shop/${category.id}`,
           noindex: filtering,
         }
@@ -446,7 +446,7 @@ export default function Shop() {
 
       {products && products.length === 0 && (
         <div className="py-16 text-center">
-          <p className="text-gray-500">{filtering ? 'No items match your search.' : 'Nothing here yet. New items are added often, so check back soon.'}</p>
+          <p className="text-gray-500">{filtering ? 'No items match your search.' : 'No items yet. Check back soon.'}</p>
           {filtering && (
             <button type="button" onClick={clearAll} className="mt-3 font-medium text-brand underline">
               Clear search and filters

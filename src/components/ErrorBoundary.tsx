@@ -63,14 +63,14 @@ export default class ErrorBoundary extends Component<Props, State> {
     return (
       <div role="alert" className={`${size} flex flex-col items-center justify-center px-6 py-16 text-center`}>
         <h1 className="text-xl font-semibold text-gray-900">
-          {offline ? "You're offline" : stale ? 'Looma has just been updated' : 'Something went wrong'}
+          {offline ? "You're offline" : stale ? 'Looma has been updated' : 'Something went wrong'}
         </h1>
         <p className="mt-2 max-w-md text-sm text-gray-600">
           {offline
             ? "This page couldn't load without a connection. It will open as soon as you're back online."
             : stale
             ? 'Please reload the page to get the latest version.'
-            : "We've noted the problem. You can try again, or head back to the shop."}
+            : "Try again or go back to the shop."}
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           {stale ? (

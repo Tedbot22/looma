@@ -45,7 +45,7 @@ export default function ConnectionBanner() {
     content = (
       <>
         <WifiOff size={16} className="shrink-0" />
-        <span>You're offline. We'll reload things when you're back.</span>
+        <span>You're offline. The page will reload when you're back online.</span>
       </>
     )
   } else if (failing) {

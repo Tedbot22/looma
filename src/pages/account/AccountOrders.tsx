@@ -14,7 +14,7 @@ const STATUS_LABEL: Record<Order['status'], string> = {
   pending_payment: 'Awaiting payment',
   placed: 'Order received',
   confirmed: 'Confirmed',
-  out_for_delivery: 'Out for delivery',
+  out_for_delivery: 'In transit',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
 }
@@ -32,7 +32,7 @@ const STATUS_STYLE: Record<Order['status'], string> = {
 // so no order is ever missing from every page.
 const PAGES: { key: string; label: string; empty: string; statuses: Order['status'][] }[] = [
   { key: 'received', label: 'Order received', empty: 'No orders waiting to be delivered.', statuses: ['pending_payment', 'placed', 'confirmed'] },
-  { key: 'out_for_delivery', label: 'Out for delivery', empty: 'Nothing is on the way right now.', statuses: ['out_for_delivery'] },
+  { key: 'out_for_delivery', label: 'In transit', empty: 'Nothing is on the way right now.', statuses: ['out_for_delivery'] },
   { key: 'delivered', label: 'Delivered', empty: 'No delivered orders yet.', statuses: ['delivered'] },
   { key: 'cancelled', label: 'Cancelled', empty: 'No cancelled orders.', statuses: ['cancelled'] },
 ]

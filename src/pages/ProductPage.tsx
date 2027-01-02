@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { discountPercent, formatNaira } from '../lib/format'
 import { absoluteUrl, pageTitle, tidy, useSeo } from '../lib/seo'
 import { STORE_NAME } from '../config'
-import { addRecentId } from '../lib/recentlyViewed'
+import { useViewHistory } from '../hooks/useViewHistory'
 import { useCart } from '../context/CartContext'
 import { useWishlist } from '../context/WishlistContext'
 import PriceTag from '../components/PriceTag'
@@ -52,9 +52,10 @@ export default function ProductPage() {
 
   // Remember this product for the "Recently viewed" page.
   const viewedId = product?.id
+  const { record } = useViewHistory()
   useEffect(() => {
-    if (viewedId) addRecentId(viewedId)
-  }, [viewedId])
+    if (viewedId) record(viewedId)
+  }, [viewedId, record])
 
   const viewedName = product?.name
   const viewedPrice = product?.price
@@ -79,7 +80,7 @@ export default function ProductPage() {
             title: pageTitle(product.name),
             description:
               tidy(product.description) ||
-              `Buy ${product.name} at ${STORE_NAME}. Delivered to you.`,
+              `Buy ${product.name} online at ${STORE_NAME}. Delivery to your door.`,
             path: `/product/${product.id}`,
             image: product.images[0],
             ogType: 'product',

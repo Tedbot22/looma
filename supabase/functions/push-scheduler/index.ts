@@ -184,8 +184,8 @@ function cartMessage(stage: 1 | 2, c: { item_count: number; first_item: string; 
 
   if (stage === 1) {
     return {
-      title: 'Still thinking it over?',
-      body: `${what} ${more <= 0 ? 'is' : 'are'} waiting in your cart. Finish your order whenever you're ready.`,
+      title: 'Items in your cart',
+      body: `${what} ${more <= 0 ? 'is' : 'are'} in your cart. Complete your order when ready.`,
     }
   }
   return {

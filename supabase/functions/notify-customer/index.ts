@@ -83,17 +83,17 @@ function messageFor(rec: any, old: any): { title: string; body: string } | null 
       case 'placed':
         // Only when a payment just went through. Pay-on-delivery orders start as "placed" (an insert).
         return old.status === 'pending_payment'
-          ? { title: 'Payment received', body: `Thank you! We've received your order ${n} and will confirm it shortly.` }
+          ? { title: 'Payment received', body: `We've received your order ${n} and will confirm it shortly.` }
           : null
       case 'confirmed':
         return { title: `Order ${n} confirmed`, body: "We're getting your order ready for delivery." }
       case 'out_for_delivery':
         return {
           title: `Order ${n} is on the way`,
-          body: 'Your rider is on the way. Please keep your phone nearby and have your delivery QR code or OTP ready for verification..',
+          body: 'Keep your phone nearby and your delivery QR code or one-time code ready.',
         }
       case 'delivered':
-        return { title: `Order ${n} delivered`, body: ' Your order has been delivered successfully. Thank you for choosing Looma' }
+        return { title: `Order ${n} delivered`, body: 'Your order has been delivered. Thank you for shopping with Looma.' }
       case 'cancelled': {
         // An unpaid checkout that was abandoned or expired isn't worth a notification.
         if (old.status === 'pending_payment') return null
@@ -112,7 +112,7 @@ function messageFor(rec: any, old: any): { title: string; body: string } | null 
   if (old && rec.payment_status !== old.payment_status && rec.payment_status === 'refunded') {
     return {
       title: `Refund sent for order ${n}`,
-      body: '`Your refund has been processed successfully. Please allow a few business days for the funds to reflect in your bank account.`',
+      body: 'Your refund has been sent. It can take a few business days to show in your account.',
     }
   }
   return null

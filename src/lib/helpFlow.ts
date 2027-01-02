@@ -131,7 +131,7 @@ export const STATUS_TEXT: Record<HelpOrder['status'], string> = {
   pending_payment: 'waiting for payment',
   placed: 'placed and waiting for the store to confirm it',
   confirmed: 'confirmed by the store and being prepared',
-  out_for_delivery: 'out for delivery',
+  out_for_delivery: 'in transit',
   delivered: 'delivered',
   cancelled: 'cancelled',
 }
@@ -164,7 +164,7 @@ export const FAQ: Record<FaqTopic, Faq> = {
         id: 'how',
         label: 'How do I place an order?',
         answer: () =>
-          'Open an item, choose your size and colour, and tap Add to cart. Then open your cart and go to Checkout: pick your campus or home address, choose Pay on delivery or Pay online, and place the order. You need to be signed in so we can keep your order records.',
+          'Open an item, choose your size and colour, and tap Add to cart. Then open your cart and go to Checkout: pick your campus or home address, choose Pay on delivery or Pay online, and place the order. You need to be logged in to order.',
       },
       {
         id: 'available',
@@ -176,13 +176,13 @@ export const FAQ: Record<FaqTopic, Faq> = {
         id: 'change',
         label: 'Can I change my order?',
         answer: () =>
-          'An order can\'t be edited once it is placed. Until it goes out for delivery you can cancel it yourself (open the order from Account, then My orders, and tap "Cancel order") and place a new one with the right items or address.',
+          'An order can\'t be edited once it is placed. Until it is in transit you can cancel it yourself (open the order from Account, then My orders, and tap "Cancel order") and place a new one with the right items or address.',
       },
       {
         id: 'track',
         label: 'How do I track my order?',
         answer: () =>
-          'Open Account, then My orders, and tap the order. The Tracking card shows each step: placed, confirmed by the store, out for delivery and delivered. We also send a notification and an email at every step.',
+          'Open Account, then My orders, and tap the order. The Tracking card shows each step: placed, confirmed by the store, in transit and delivered. We also send a notification and an email at every step.',
       },
     ],
   },
@@ -199,7 +199,7 @@ export const FAQ: Record<FaqTopic, Faq> = {
         id: 'time',
         label: 'How long will delivery take?',
         answer: () =>
-          'Once you place an order the store confirms it, then a rider brings it. You are notified at each step, and the Tracking card on your order shows where it is. Timing depends on your area and how busy we are.',
+          'Once you place an order the store confirms it, then a courier brings it. You are notified at each step, and the Tracking card on your order shows where it is. Timing depends on your area and how busy we are.',
       },
       {
         id: 'areas',
@@ -209,15 +209,15 @@ export const FAQ: Record<FaqTopic, Faq> = {
       },
       {
         id: 'rider',
-        label: 'What happens when the rider arrives?',
+        label: 'What happens when the courier arrives?',
         answer: () =>
-          'Show the QR code on your order page so the rider can scan it. That confirms you are getting the right order. If a scan is not possible, the rider can ask for a 6-digit code to be texted to the phone number on your order. Only give that code to the rider in person.',
+          'Show the QR code on your order page so the courier can scan it. That confirms you are getting the right order. If a scan is not possible, the courier can ask for a 6-digit code to be texted to the phone number on your order. Only give that code to the courier in person.',
       },
       {
         id: 'address',
         label: 'Can I change my delivery address?',
         answer: () =>
-          "The address on an order can't be changed after it is placed. If it has not gone out for delivery yet, cancel the order and place it again with the right address. You can save addresses at checkout to make this quicker.",
+          "The address on an order can't be changed after it is placed. If it is not in transit yet, cancel the order and place it again with the right address. You can save addresses at checkout to make this quicker.",
       },
     ],
   },
@@ -228,7 +228,7 @@ export const FAQ: Record<FaqTopic, Faq> = {
         id: 'methods',
         label: 'What payment options are there?',
         answer: () =>
-          'You can Pay on delivery (pay the rider when your order arrives) or Pay online by card, bank transfer or USSD. You choose at checkout.',
+          'You can pay on delivery, by transfer to the one-time account the courier gives you (no cash), or pay online by card, bank transfer or USSD. You choose at checkout.',
       },
       {
         id: 'voucher',
@@ -344,8 +344,8 @@ export function orderAnswer(topic: string, o: HelpOrder, c: HelpContext): OrderA
       const text: Record<HelpOrder['status'], string> = {
         pending_payment: `Order ${n} is still waiting for payment, so the store hasn't confirmed it yet. Open it from Account, then My orders, and complete the payment to confirm it.${o.expires_at ? ` Unpaid orders expire, and this one expires on ${day(o.expires_at)}.` : ''}`,
         placed: `Order ${n} was placed on ${day(o.created_at)} and is waiting for the store to confirm it. You'll get a notification and an email as soon as it is confirmed.`,
-        confirmed: `Good news: the store has confirmed order ${n} and is getting it ready. You'll be notified when it goes out for delivery.`,
-        out_for_delivery: `Order ${n} is confirmed and already out for delivery.`,
+        confirmed: `The store has confirmed order ${n} and is getting it ready. You'll be notified when it is in transit.`,
+        out_for_delivery: `Order ${n} is confirmed and already in transit.`,
         delivered: `Order ${n} was confirmed and has been delivered.`,
         cancelled: `Order ${n} was cancelled, so it was not confirmed.`,
       }
@@ -353,7 +353,7 @@ export function orderAnswer(topic: string, o: HelpOrder, c: HelpContext): OrderA
     }
     case 'tracking':
       return {
-        text: `Order ${n} is ${STATUS_TEXT[o.status]}. You can follow every step in the Tracking card on the order page, and we notify you at each step.${o.status === 'out_for_delivery' ? ' The rider will scan the QR code on your order page when they arrive, so please keep your phone close.' : ''}`,
+        text: `Order ${n} is ${STATUS_TEXT[o.status]}. You can follow every step in the Tracking card on the order page, and we notify you at each step.${o.status === 'out_for_delivery' ? ' The courier will scan the QR code on your order page when they arrive, so please keep your phone close.' : ''}`,
         link: true,
       }
     case 'payment': {
@@ -364,7 +364,7 @@ export function orderAnswer(topic: string, o: HelpOrder, c: HelpContext): OrderA
         }
       if (o.payment_method === 'on_delivery')
         return {
-          text: `Order ${n} is pay on delivery, so there is nothing to pay online. You pay ${money(o.total)} to the rider when it arrives.`,
+          text: `Order ${n} is pay on delivery, so there is nothing to pay online. When it arrives, transfer ${money(o.total)} to the account the courier gives you (no cash).`,
           link: true,
         }
       switch (o.payment_status) {
@@ -408,12 +408,12 @@ export function orderAnswer(topic: string, o: HelpOrder, c: HelpContext): OrderA
         case 'placed':
         case 'confirmed':
           return {
-            text: `Order ${n} has not gone out for delivery yet (it is ${STATUS_TEXT[o.status]}). We'll notify you the moment a rider is on the way.`,
+            text: `Order ${n} is not in transit yet (it is ${STATUS_TEXT[o.status]}). We'll notify you the moment a courier is on the way.`,
             link: true,
           }
         case 'out_for_delivery':
           return {
-            text: `Order ${n} is out for delivery. When the rider arrives, show the QR code on your order page so they can scan it. If that is not possible, the rider can ask for a 6-digit code to be texted to the phone number on your order. Please keep your phone on and within reach.`,
+            text: `Order ${n} is in transit. When the courier arrives, show the QR code on your order page so they can scan it. If that is not possible, the courier can ask for a 6-digit code to be texted to the phone number on your order. Please keep your phone on and within reach.`,
             link: true,
           }
         case 'delivered':
@@ -434,7 +434,7 @@ export function orderAnswer(topic: string, o: HelpOrder, c: HelpContext): OrderA
         }
       if (o.status === 'out_for_delivery')
         return {
-          text: `Order ${n} is already out for delivery, so it can no longer be cancelled online. Once it arrives, if anything is wrong you can tap "Return or report a problem" on the order within ${days} days.`,
+          text: `Order ${n} is already in transit, so it can no longer be cancelled online. Once it arrives, if anything is wrong you can tap "Return or report a problem" on the order within ${days} days.`,
           link: true,
         }
       if (o.status === 'delivered')
@@ -450,7 +450,7 @@ export function orderAnswer(topic: string, o: HelpOrder, c: HelpContext): OrderA
     case 'returns': {
       if (o.status !== 'delivered')
         return {
-          text: `Returns open once an order has been delivered. Order ${n} is ${STATUS_TEXT[o.status]}.${o.status === 'confirmed' || o.status === 'placed' || o.status === 'pending_payment' ? ' Until it goes out for delivery you can cancel it from the order page.' : ''}`,
+          text: `Returns open once an order has been delivered. Order ${n} is ${STATUS_TEXT[o.status]}.${o.status === 'confirmed' || o.status === 'placed' || o.status === 'pending_payment' ? ' Until it is in transit you can cancel it from the order page.' : ''}`,
           link: true,
         }
       if (closesAt && now <= closesAt.getTime())

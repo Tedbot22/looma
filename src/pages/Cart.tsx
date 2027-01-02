@@ -74,7 +74,7 @@ export default function Cart() {
     return (
       <div className="py-20 text-center">
         <h1 className="text-2xl font-semibold">Your cart is empty</h1>
-        <p className="mt-2 text-gray-400">Browse our latest finds and add what you like.</p>
+        <p className="mt-2 text-gray-400">Items you add will appear here.</p>
         <Link
           to="/shop"
           className="mt-6 inline-block rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white"
@@ -192,7 +192,7 @@ export default function Cart() {
         <p className="mt-1 text-sm text-gray-500">
           {soldOutCount > 0
             ? 'Sold-out items are not included.'
-            : 'Delivery details are added at checkout.'}
+            : 'Delivery fee calculated at checkout.'}
         </p>
         <button
           onClick={handleCheckout}

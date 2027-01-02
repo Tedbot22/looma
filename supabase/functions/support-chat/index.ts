@@ -122,7 +122,7 @@ const STATUS_TEXT: Record<string, string> = {
   pending_payment: 'waiting for payment',
   placed: 'placed, waiting for the store to confirm',
   confirmed: 'confirmed by the store, being prepared',
-  out_for_delivery: 'out for delivery',
+  out_for_delivery: 'in transit',
   delivered: 'delivered',
   cancelled: 'cancelled',
 }
@@ -265,7 +265,7 @@ STYLE
 
 WHAT YOU KNOW
 - Every item is unique, one of a kind. Once sold, it is gone.
-- Customers can cancel an order themselves from Account, then Orders, any time up to and including "confirmed". Once an order is out for delivery it can no longer be cancelled online.
+- Customers can cancel an order themselves from Account, then Orders, any time up to and including "confirmed". Once an order is in transit it can no longer be cancelled online.
 - Returns and refunds: a customer can start one themselves. After an order is delivered they open it (Account, then Orders), tap "Return or report a problem", choose the items, say what is wrong and add photos. The window is ${s.return_window_days || 3} days from delivery, and our refund policy page is at /refund-policy. Each step of a return is shown on the order and sent to them by notification and email. Refunds go back to the way they paid and can take a few business days to show.
 - Delivery areas and fees:
 ${zoneText || '(not available right now)'}

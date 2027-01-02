@@ -76,7 +76,7 @@ export default function AdminDeliveryPanel({ orderId, orderNumber, orderStatus, 
   const assign = (name: string, phone: string, company: string) =>
     call('assign_rider', { p_order_id: orderId, p_name: name, p_phone: phone, p_company: company || null }, (d) => {
       keepLink(d)
-      toast.success('Rider assigned. Now send them the link.')
+      toast.success('Courier assigned. Now send them the link.')
     })
 
   const reassign = async (name: string, phone: string, company: string) => {
@@ -86,7 +86,7 @@ export default function AdminDeliveryPanel({ orderId, orderNumber, orderStatus, 
       { p_assignment_id: active.id, p_name: name, p_phone: phone, p_company: company || null },
       (d) => {
         keepLink(d)
-        toast.success('Rider changed. The old link no longer works.')
+        toast.success('Courier changed. The old link no longer works.')
       }
     )
     if (ok) setReassigning(false)
@@ -95,14 +95,14 @@ export default function AdminDeliveryPanel({ orderId, orderNumber, orderStatus, 
   async function newLink() {
     if (!active) return
     const ok = await dialog.confirm({
-      title: 'Create a new rider link?',
-      message: 'The current link will stop working straight away. Send the new one to the rider.',
+      title: 'Create a new courier link?',
+      message: 'The current link will stop working straight away. Send the new one to the courier.',
       confirmLabel: 'Create new link',
     })
     if (!ok) return
     call('replace_delivery_link', { p_assignment_id: active.id }, (d) => {
       keepLink(d)
-      toast.success('New link created. Send it to the rider.')
+      toast.success('New link created. Send it to the courier.')
     })
   }
 
@@ -110,9 +110,9 @@ export default function AdminDeliveryPanel({ orderId, orderNumber, orderStatus, 
     if (!active) return
     const reason = await dialog.prompt({
       title: 'Cancel this delivery assignment?',
-      message: "The rider's link will stop working. The order itself stays as it is.",
+      message: "The courier's link will stop working. The order itself stays as it is.",
       label: 'Reason (optional)',
-      placeholder: 'e.g. Rider is no longer available',
+      placeholder: 'e.g. Courier is no longer available',
       confirmLabel: 'Cancel assignment',
       cancelLabel: 'Keep assignment',
       danger: true,
@@ -121,7 +121,7 @@ export default function AdminDeliveryPanel({ orderId, orderNumber, orderStatus, 
     if (reason === null) return
     call('cancel_assignment', { p_assignment_id: active.id, p_reason: reason }, () => {
       setFresh(null)
-      toast.success('Assignment cancelled. The rider link no longer works.')
+      toast.success('Assignment cancelled. The courier link no longer works.')
     })
   }
 
@@ -143,7 +143,7 @@ export default function AdminDeliveryPanel({ orderId, orderNumber, orderStatus, 
   return (
     <section className="mt-4 rounded-lg border border-purple-100 bg-purple-50/50 p-4" aria-label="Delivery">
       <p className="mb-3 flex items-center gap-2 text-sm font-semibold">
-        <Bike size={16} /> Delivery rider
+        <Bike size={16} /> Delivery courier
       </p>
 
       {/* ---- A rider is assigned ---- */}
@@ -164,7 +164,7 @@ export default function AdminDeliveryPanel({ orderId, orderNumber, orderStatus, 
           </div>
 
           <p className={`text-xs ${linkExpired ? 'font-medium text-red-600' : 'text-gray-500'}`}>
-            {linkExpired ? 'The rider link has expired. Create a new one.' : `Rider link works until ${when(active.expires_at)}`}
+            {linkExpired ? 'The courier link has expired. Create a new one.' : `Courier link works until ${when(active.expires_at)}`}
             {active.qr_verified_at && ` · QR verified ${when(active.qr_verified_at)}`}
           </p>
 
@@ -212,7 +212,7 @@ export default function AdminDeliveryPanel({ orderId, orderNumber, orderStatus, 
                 onClick={() => setReassigning(true)}
                 className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium hover:border-brand disabled:opacity-60"
               >
-                <UserRoundPlus size={15} /> Change rider
+                <UserRoundPlus size={15} /> Change courier
               </button>
               <button
                 disabled={busy}
@@ -232,7 +232,7 @@ export default function AdminDeliveryPanel({ orderId, orderNumber, orderStatus, 
               </p>
               <RiderForm
                 busy={busy}
-                submitLabel="Change rider and create link"
+                submitLabel="Change courier and create link"
                 onSubmit={reassign}
                 onCancel={() => setReassigning(false)}
               />
@@ -248,10 +248,10 @@ export default function AdminDeliveryPanel({ orderId, orderNumber, orderStatus, 
             <p className="mb-3 flex items-start gap-2 text-xs text-amber-800">
               <AlertTriangle size={14} className="mt-0.5 shrink-0" />
               The last attempt ({past[0].rider_name}) ended as "{ASSIGNMENT_LABEL[past[0].status].toLowerCase()}"
-              {past[0].closed_reason ? `: ${past[0].closed_reason.replace(/_/g, ' ')}` : ''}. Assign a rider to try again.
+              {past[0].closed_reason ? `: ${past[0].closed_reason.replace(/_/g, ' ')}` : ''}. Assign a courier to try again.
             </p>
           )}
-          <RiderForm busy={busy} submitLabel="Assign rider and create link" onSubmit={assign} />
+          <RiderForm busy={busy} submitLabel="Assign courier and create link" onSubmit={assign} />
         </div>
       )}
 
@@ -328,8 +328,8 @@ function RiderForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={100}
-          placeholder="Rider's full name"
-          aria-label="Rider's full name"
+          placeholder="Courier's full name"
+          aria-label="Courier's full name"
           className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
         />
         <input
@@ -337,8 +337,8 @@ function RiderForm({
           onChange={(e) => setPhone(e.target.value)}
           maxLength={20}
           inputMode="tel"
-          placeholder="Rider's phone number"
-          aria-label="Rider's phone number"
+          placeholder="Courier's phone number"
+          aria-label="Courier's phone number"
           className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
         />
       </div>

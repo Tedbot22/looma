@@ -30,7 +30,7 @@ const STATUS_LABEL: Record<OrderWithItems['status'], string> = {
   pending_payment: 'Awaiting payment',
   placed: 'Order received',
   confirmed: 'Confirmed',
-  out_for_delivery: 'Out for delivery',
+  out_for_delivery: 'In transit',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
 }
